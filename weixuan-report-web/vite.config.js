@@ -1,0 +1,27 @@
+import { defineConfig, loadEnv } from 'vite'
+import vue from '@vitejs/plugin-vue'
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const apiTarget = env.VITE_API_TARGET || 'http://localhost:18080'
+
+  return {
+    // 嵌入宿主项目时，静态资源统一挂在 /weixuan-report/ 下
+    base: env.VITE_WEIXUAN_BASE || '/',
+    plugins: [vue()],
+    server: {
+      port: 5173,
+      // 开发环境代理：/api 转发到 Spring Boot 后端，解决跨域
+      proxy: {
+        '/api': {
+          target: apiTarget,
+          changeOrigin: true
+        }
+      }
+    },
+    build: {
+      outDir: 'dist',
+      assetsDir: 'assets'
+    }
+  }
+})

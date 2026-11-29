@@ -1,0 +1,23 @@
+{
+  "name": "weixuan-report-web",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Weixuan Report - 完全基于 Vue 3 重写的 WeixuanReport 报表设计器",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "chart.js": "^4.6.2",
+    "pinia": "^2.1.7",
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "vite": "^5.2.8"
+  }
+}

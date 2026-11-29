@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>weixuan-report-boot</artifactId>
+    <parent>
+        <groupId>com.weixuan.reports</groupId>
+        <artifactId>weixuan-report</artifactId>
+        <version>2.4.0</version>
+    </parent>
+    <name>Weixuan Report Boot</name>
+    <description>Spring Boot 2.x 启动模块，对外暴露 REST API</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- 只依赖报表引擎 core 与字体，不再依赖原 console（其 ServletAction 已全部重写为 boot 的 Service） -->
+        <dependency>
+            <groupId>com.weixuan.reports</groupId>
+            <artifactId>weixuan-report-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.weixuan.reports</groupId>
+            <artifactId>weixuan-report-font</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <!-- ============ 数据库存储（默认 H2 文件库，可切 MySQL / PostgreSQL）============ -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <version>8.0.33</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- 主产物保持普通 jar，供项目 A 作为依赖嵌入；可执行 jar 带 exec 分类器 -->
+                    <classifier>exec</classifier>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

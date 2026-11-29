@@ -1,0 +1,21 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import Home from '../views/Home.vue'
+import Designer from '../views/Designer.vue'
+import DatasourceManage from '../views/DatasourceManage.vue'
+import DatasetManage from '../views/DatasetManage.vue'
+import TemplateManage from '../views/TemplateManage.vue'
+
+const routes = [
+  { path: '/', name: 'home', component: Home, meta: { title: '报表管理' } },
+  { path: '/datasource', name: 'datasource', component: DatasourceManage, meta: { title: '数据源管理' } },
+  { path: '/dataset', name: 'dataset', component: DatasetManage, meta: { title: '数据集管理' } },
+  { path: '/template', name: 'template', component: TemplateManage, meta: { title: '预置模板' } },
+  { path: '/designer', name: 'designer', component: Designer, meta: { title: '报表设计器' } }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+export default router

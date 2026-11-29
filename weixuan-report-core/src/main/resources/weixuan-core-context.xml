@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:context="http://www.springframework.org/schema/context"
+	xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.0.xsd
+		http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context-3.0.xsd
+	">
+	
+	<bean id="weixuan.props" class="com.weixuan.reports.WeixuanPropertyPlaceholderConfigurer" abstract="true">
+		<property name="ignoreUnresolvablePlaceholders" value="true"></property>
+	</bean>
+	
+	<context:property-placeholder location="classpath:weixuan.properties" ignore-unresolvable="true"/>
+	
+	<bean id="weixuan.exportManager" class="com.weixuan.reports.export.ExportManagerImpl">
+		<property name="reportRender" ref="weixuan.reportRender"></property>
+	</bean>
+	
+	<bean id="weixuan.reportRender" class="com.weixuan.reports.export.ReportRender">
+		<property name="reportParser" ref="weixuan.reportParser"></property>
+		<property name="reportBuilder" ref="weixuan.reportBuilder"></property>
+	</bean>
+	
+	<bean id="weixuan.defaultImageProvider" class="com.weixuan.reports.provider.image.DefaultImageProvider"></bean>
+	
+	<bean id="weixuan.fileReportProvider" class="com.weixuan.reports.provider.report.file.FileReportProvider">
+		<property name="fileStoreDir" value="${weixuan.fileStoreDir}"></property>
+		<property name="disabled" value="${weixuan.disableFileProvider}"></property>
+	</bean>
+	
+	<bean id="weixuan.httpImageProvider" class="com.weixuan.reports.provider.image.HttpImageProvider"></bean>
+	<bean id="weixuan.httpsImageProvider" class="com.weixuan.reports.provider.image.HttpsImageProvider"></bean>
+	
+	<bean id="weixuan.reportBuilder" class="com.weixuan.reports.build.ReportBuilder">
+		<property name="hideRowColumnBuilder" ref="weixuan.hideRowColumnBuilder"></property>
+	</bean>
+	
+	<bean id="weixuan.hideRowColumnBuilder" class="com.weixuan.reports.build.HideRowColumnBuilder"></bean>
+	
+	<bean id="weixuan.reportParser" class="com.weixuan.reports.parser.ReportParser"></bean>
+	
+	<bean id="weixuan.formParserUtils" class="com.weixuan.reports.parser.impl.searchform.FormParserUtils"></bean>
+	<bean id="weixuan.checkboxParser" class="com.weixuan.reports.parser.impl.searchform.CheckboxParser"></bean>
+	<bean id="weixuan.gridParser" class="com.weixuan.reports.parser.impl.searchform.GridParser"></bean>
+	<bean id="weixuan.radioInputParser" class="com.weixuan.reports.parser.impl.searchform.RadioInputParser"></bean>
+	<bean id="weixuan.rextInputParser" class="com.weixuan.reports.parser.impl.searchform.TextInputParser"></bean>
+	<bean id="weixuan.resetButtonParser" class="com.weixuan.reports.parser.impl.searchform.ResetButtonParser"></bean>
+	<bean id="weixuan.submitButtonParser" class="com.weixuan.reports.parser.impl.searchform.SubmitButtonParser"></bean>
+	<bean id="weixuan.selectInputParser" class="com.weixuan.reports.parser.impl.searchform.SelectInputParser"></bean>
+	<bean id="weixuan.datetimeInputParser" class="com.weixuan.reports.parser.impl.searchform.DatetimeInputParser"></bean>
+	
+	<bean id="weixuan.classpathReportProvider" class="com.weixuan.reports.provider.report.classpath.ClasspathReportProvider"></bean>
+	
+	<bean id="weixuan.fontBuilder" class="com.weixuan.reports.export.pdf.font.FontBuilder"></bean>
+	
+	<bean id="weixuan.expressionUtils" class="com.weixuan.reports.expression.ExpressionUtils"></bean>
+	<bean id="weixuan.utils" class="com.weixuan.reports.Utils">
+		<property name="debug" value="${weixuan.debug}"></property>
+	</bean>
+	<bean id="weixuan.cacheUtils" class="com.weixuan.reports.cache.CacheUtils"></bean>
+	
+	<bean id="weixuan.countFunction" class="com.weixuan.reports.expression.function.CountFunction"></bean>
+	<bean id="weixuan.sumFunction" class="com.weixuan.reports.expression.function.SumFunction"></bean>
+	<bean id="weixuan.maxFunction" class="com.weixuan.reports.expression.function.MaxFunction"></bean>
+	<bean id="weixuan.minFunction" class="com.weixuan.reports.expression.function.MinFunction"></bean>
+	<bean id="weixuan.listFunction" class="com.weixuan.reports.expression.function.ListFunction"></bean>
+	<bean id="weixuan.avgFunction" class="com.weixuan.reports.expression.function.AvgFunction"></bean>
+	<bean id="weixuan.orderFunction" class="com.weixuan.reports.expression.function.OrderFunction"></bean>
+	<bean id="weixuan.WeekFunction" class="com.weixuan.reports.expression.function.date.WeekFunction"></bean>
+	<bean id="weixuan.dayFunction" class="com.weixuan.reports.expression.function.date.DayFunction"></bean>
+	<bean id="weixuan.monthFunction" class="com.weixuan.reports.expression.function.date.MonthFunction"></bean>
+	<bean id="weixuan.yearFunction" class="com.weixuan.reports.expression.function.date.YearFunction"></bean>
+	<bean id="weixuan.dateFunction" class="com.weixuan.reports.expression.function.date.DateFunction"></bean>
+	<bean id="weixuan.formatNumberFunction" class="com.weixuan.reports.expression.function.FormatNumberFunction"></bean>
+	<bean id="weixuan.formatDateFunction" class="com.weixuan.reports.expression.function.FormatDateFunction"></bean>
+	<bean id="weixuan.getFunction" class="com.weixuan.reports.expression.function.GetFunction"></bean>
+	
+	<bean id="weixuan.absFunction" class="com.weixuan.reports.expression.function.math.AbsFunction"></bean>
+	<bean id="weixuan.ceilFunction" class="com.weixuan.reports.expression.function.math.CeilFunction"></bean>
+	<bean id="weixuan.ChnFunction" class="com.weixuan.reports.expression.function.math.ChnFunction"></bean>
+	<bean id="weixuan.ChnMoneyFunction" class="com.weixuan.reports.expression.function.math.ChnMoneyFunction"></bean>
+	<bean id="weixuan.CosFunction" class="com.weixuan.reports.expression.function.math.CosFunction"></bean>
+	<bean id="weixuan.ExpFunction" class="com.weixuan.reports.expression.function.math.ExpFunction"></bean>
+	<bean id="weixuan.floorFunction" class="com.weixuan.reports.expression.function.math.FloorFunction"></bean>
+	<bean id="weixuan.log10Function" class="com.weixuan.reports.expression.function.math.Log10Function"></bean>
+	<bean id="weixuan.logFunction" class="com.weixuan.reports.expression.function.math.LogFunction"></bean>
+	<bean id="weixuan.powFunction" class="com.weixuan.reports.expression.function.math.PowFunction"></bean>
+	<bean id="weixuan.randomFunction" class="com.weixuan.reports.expression.function.math.RandomFunction"></bean>
+	<bean id="weixuan.roundFunction" class="com.weixuan.reports.expression.function.math.RoundFunction"></bean>
+	<bean id="weixuan.sinFunction" class="com.weixuan.reports.expression.function.math.SinFunction"></bean>
+	<bean id="weixuan.sqrtFunction" class="com.weixuan.reports.expression.function.math.SqrtFunction"></bean>
+	<bean id="weixuan.tanFunction" class="com.weixuan.reports.expression.function.math.TanFunction"></bean>
+	<bean id="weixuan.stdevpFunction" class="com.weixuan.reports.expression.function.math.StdevpFunction"></bean>
+	<bean id="weixuan.varaFunction" class="com.weixuan.reports.expression.function.math.VaraFunction"></bean>
+	<bean id="weixuan.modeFunction" class="com.weixuan.reports.expression.function.math.ModeFunction"></bean>
+	<bean id="weixuan.medianFunction" class="com.weixuan.reports.expression.function.math.MedianFunction"></bean>
+	
+	
+	<bean id="weixuan.lengthFunction" class="com.weixuan.reports.expression.function.string.LengthFunction"></bean>
+	<bean id="weixuan.lowerFunction" class="com.weixuan.reports.expression.function.string.LowerFunction"></bean>
+	<bean id="weixuan.IndexOfFunction" class="com.weixuan.reports.expression.function.string.IndexOfFunction"></bean>
+	<bean id="weixuan.replaceFunction" class="com.weixuan.reports.expression.function.string.ReplaceFunction"></bean>
+	<bean id="weixuan.substringFunction" class="com.weixuan.reports.expression.function.string.SubstringFunction"></bean>
+	<bean id="weixuan.trimFunction" class="com.weixuan.reports.expression.function.string.TrimFunction"></bean>
+	<bean id="weixuan.upperFunction" class="com.weixuan.reports.expression.function.string.UpperFunction"></bean>
+	
+	<bean id="weixuan.pageTotalFunction" class="com.weixuan.reports.expression.function.page.PageTotalFunction"></bean>
+	<bean id="weixuan.pageNumberFunction" class="com.weixuan.reports.expression.function.page.PageNumberFunction"></bean>
+	<bean id="weixuan.pageAvgFunction" class="com.weixuan.reports.expression.function.page.PageAvgFunction"></bean>
+	<bean id="weixuan.pageCountFunction" class="com.weixuan.reports.expression.function.page.PageCountFunction"></bean>
+	<bean id="weixuan.pageMaxFunction" class="com.weixuan.reports.expression.function.page.PageMaxFunction"></bean>
+	<bean id="weixuan.pageMinFunction" class="com.weixuan.reports.expression.function.page.PageMinFunction"></bean>
+	<bean id="weixuan.pageRowsFunction" class="com.weixuan.reports.expression.function.page.PageRowsFunction"></bean>
+	<bean id="weixuan.pageSumFunction" class="com.weixuan.reports.expression.function.page.PageSumFunction"></bean>
+	
+	<bean id="weixuan.parameterFunction" class="com.weixuan.reports.expression.function.ParameterFunction"></bean>
+	<bean id="weixuan.parameterIsEmptyFunction" class="com.weixuan.reports.expression.function.ParameterIsEmptyFunction"></bean>
+	<bean id="weixuan.jsonFunction" class="com.weixuan.reports.expression.function.JsonFunction"></bean>
+	
+	<bean id="weixuan.rowFunction" class="com.weixuan.reports.expression.function.RowFunction"></bean>
+	<bean id="weixuan.columnFunction" class="com.weixuan.reports.expression.function.ColumnFunction"></bean>
+</beans>

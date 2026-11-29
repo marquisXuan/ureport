@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.7.18</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.weixuan.reports</groupId>
+    <artifactId>weixuan-report</artifactId>
+    <version>2.4.0</version>
+    <packaging>pom</packaging>
+    <name>Weixuan Report Parent</name>
+    <description>微轩报表 - 前后端分离的报表工程，后端 Spring Boot 2.x / JDK 1.8</description>
+
+    <modules>
+        <module>weixuan-report-core</module>
+        <module>weixuan-report-font</module>
+        <module>weixuan-report-boot</module>
+        <module>weixuan-report-starter</module>
+    </modules>
+
+    <properties>
+        <java.version>1.8</java.version>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <weixuan.version>2.4.0</weixuan.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.weixuan.reports</groupId>
+                <artifactId>weixuan-report-core</artifactId>
+                <version>${weixuan.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.weixuan.reports</groupId>
+                <artifactId>weixuan-report-font</artifactId>
+                <version>${weixuan.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- 继承旧 parent 的资源打包规则：字体(TTF/TTC)与 DSL token 文件位于 src/main/java 下 -->
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>src/main/java</directory>
+                <includes>
+                    <include>**/*.xml</include>
+                    <include>**/*.xsd</include>
+                    <include>**/*.tokens</include>
+                    <include>**/*.properties</include>
+                    <include>**/*.jpg</include>
+                    <include>**/*.png</include>
+                    <include>**/*.gif</include>
+                    <include>**/*.ttf</include>
+                    <include>**/*.ttc</include>
+                    <include>**/*.TTF</include>
+                    <include>**/*.TTC</include>
+                    <include>**/*.woff</include>
+                    <include>**/*.woff2</include>
+                    <include>**/*.svg</include>
+                    <include>**/*.eot</include>
+                </includes>
+            </resource>
+        </resources>
+    </build>
+</project>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.weixuan.reports</groupId>
+        <artifactId>weixuan-report</artifactId>
+        <version>2.4.0</version>
+    </parent>
+
+    <artifactId>weixuan-report-starter</artifactId>
+    <packaging>jar</packaging>
+    <name>Weixuan Report Starter</name>
+    <description>单体项目接入用：一个依赖同时带上报表后端与报表设计器前端</description>
+
+    <dependencies>
+        <!-- 后端：自动配置、Service、REST Controller（通过 spring.factories 自动生效） -->
+        <dependency>
+            <groupId>com.weixuan.reports</groupId>
+            <artifactId>weixuan-report-boot</artifactId>
+            <version>${weixuan.version}</version>
+        </dependency>
+    </dependencies>
+
+    <!--
+        前端静态资源位于 src/main/resources/META-INF/resources/weixuan-report/，
+        由 Spring Boot 自动映射为 /weixuan-report/。
+        前端更新步骤：在 weixuan-report-web 执行
+          VITE_WEIXUAN_BASE=/weixuan-report/ npm run build
+        然后把 dist/ 内容覆盖到上述目录。
+    -->
+</project>
