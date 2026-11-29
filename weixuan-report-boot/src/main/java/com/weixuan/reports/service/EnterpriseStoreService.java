@@ -163,14 +163,14 @@ public class EnterpriseStoreService {
             Integer max = jdbc.queryForObject(
                     "SELECT MAX(version) FROM weixuan_report_version WHERE report_name=?", Integer.class, reportName);
             int next = (max == null ? 0 : max) + 1;
-            jdbc.update("INSERT INTO weixuan_report_version(id,report_name,version,content,change_note,created_by,created_at)"
+            jdbc.update("INSERT INTO weixuan_report_version(id,report_name,version,content,change_note,created_by,create_time)"
                     + " VALUES(?,?,?,?,?,?,?)", uid(), reportName, next, content, note, operator, now());
             jdbc.update("UPDATE weixuan_report_def SET version=? WHERE name=?", next, reportName);
         } catch (Exception e) { /* 版本记录失败不影响主流程 */ }
     }
 
     public List<Map<String, Object>> listVersions(String reportName) {
-        return jdbc.query("SELECT id,report_name,version,change_note,created_by,created_at FROM weixuan_report_version"
+        return jdbc.query("SELECT id,report_name,version,change_note,created_by,create_time FROM weixuan_report_version"
                 + " WHERE report_name=? ORDER BY version DESC", VER_MAP, reportName);
     }
 
@@ -185,7 +185,7 @@ public class EnterpriseStoreService {
     public boolean rollback(String reportName, int version, String operator) {
         String content = getVersionContent(reportName, version);
         if (content == null) return false;
-        jdbc.update("UPDATE weixuan_report_def SET content=?,updated_by=?,updated_at=? WHERE name=?", content, operator, now(), reportName);
+        jdbc.update("UPDATE weixuan_report_def SET content=?,updated_by=?,update_time=? WHERE name=?", content, operator, now(), reportName);
         snapshotVersion(reportName, content, "回滚到 v" + version, operator);
         return true;
     }
@@ -208,17 +208,17 @@ public class EnterpriseStoreService {
 
     public void log(String entityType, String entityId, String action, String detail, String operator) {
         try {
-            jdbc.update("INSERT INTO weixuan_report_log(id,entity_type,entity_id,action,detail,operator,created_at)"
+            jdbc.update("INSERT INTO weixuan_report_log(id,entity_type,entity_id,action,detail,operator,create_time)"
                     + " VALUES(?,?,?,?,?,?,?)", uid(), entityType, entityId, action, detail, operator, now());
         } catch (Exception e) { /* 日志失败不影响主流程 */ }
     }
 
     public List<Map<String, Object>> listLogs(String entityType, String entityId, int limit) {
-        StringBuilder sql = new StringBuilder("SELECT id,entity_type,entity_id,action,detail,operator,created_at FROM weixuan_report_log WHERE 1=1");
+        StringBuilder sql = new StringBuilder("SELECT id,entity_type,entity_id,action,detail,operator,create_time FROM weixuan_report_log WHERE 1=1");
         List<Object> args = new ArrayList<Object>();
         if (entityType != null && entityType.length() > 0) { sql.append(" AND entity_type=?"); args.add(entityType); }
         if (entityId != null && entityId.length() > 0) { sql.append(" AND entity_id=?"); args.add(entityId); }
-        sql.append(" ORDER BY created_at DESC LIMIT ").append(Math.max(1, Math.min(limit, 500)));
+        sql.append(" ORDER BY create_time DESC LIMIT ").append(Math.max(1, Math.min(limit, 500)));
         return jdbc.query(sql.toString(), LOG_MAP, args.toArray());
     }
 
@@ -237,13 +237,13 @@ public class EnterpriseStoreService {
 
     public void bindDataset(String reportName, String datasetId, String scope) {
         upsertComposite("weixuan_report_bind", new String[]{"report_name","dataset_id"},
-                new Object[]{reportName, datasetId}, new String[]{"scope","created_at"}, new Object[]{scope, now()});
+                new Object[]{reportName, datasetId}, new String[]{"scope","create_time"}, new Object[]{scope, now()});
     }
     public void unbindDataset(String reportName, String datasetId) {
         jdbc.update("DELETE FROM weixuan_report_bind WHERE report_name=? AND dataset_id=?", reportName, datasetId);
     }
     public List<Map<String, Object>> listReportDatasets(String reportName) {
-        return jdbc.query("SELECT dataset_id,scope,created_at FROM weixuan_report_bind WHERE report_name=?",
+        return jdbc.query("SELECT dataset_id,scope,create_time FROM weixuan_report_bind WHERE report_name=?",
                 new RowMapper<Map<String, Object>>() {
                     public Map<String, Object> mapRow(ResultSet rs, int i) throws SQLException {
                         Map<String, Object> m = new java.util.LinkedHashMap<String, Object>();
@@ -256,12 +256,12 @@ public class EnterpriseStoreService {
     // ============ 用户 / 角色 ============
 
     public List<Map<String, Object>> listUsers() {
-        return jdbc.query("SELECT id,username,display_name,email,status,created_at,updated_at FROM weixuan_report_user ORDER BY created_at", USER_MAP);
+        return jdbc.query("SELECT id,username,display_name,email,status,create_time,update_time FROM weixuan_report_user ORDER BY create_time", USER_MAP);
     }
     public Map<String, Object> saveUser(Map<String, Object> u) {
         String id = u.get("id") == null ? uid() : String.valueOf(u.get("id"));
         upsert("weixuan_report_user", "id", id,
-                new String[]{"username","display_name","password_enc","email","status","created_at","updated_at"},
+                new String[]{"username","display_name","password_enc","email","status","create_time","update_time"},
                 new Object[]{u.get("username"), u.get("displayName"), u.get("passwordEnc"), u.get("email"),
                         u.get("status") == null ? "active" : u.get("status"), now(), now()});
         u.put("id", id); return u;
@@ -280,12 +280,12 @@ public class EnterpriseStoreService {
     };
 
     public List<Map<String, Object>> listRoles() {
-        return jdbc.query("SELECT id,code,name,description,created_at FROM weixuan_report_role ORDER BY created_at", ROLE_MAP);
+        return jdbc.query("SELECT id,code,name,description,create_time FROM weixuan_report_role ORDER BY create_time", ROLE_MAP);
     }
     public Map<String, Object> saveRole(Map<String, Object> r) {
         String id = r.get("id") == null ? uid() : String.valueOf(r.get("id"));
         upsert("weixuan_report_role", "id", id,
-                new String[]{"code","name","description","created_at"},
+                new String[]{"code","name","description","create_time"},
                 new Object[]{r.get("code"), r.get("name"), r.get("description"), now()});
         r.put("id", id); return r;
     }
@@ -312,11 +312,11 @@ public class EnterpriseStoreService {
     // ============ 分类 ============
 
     public List<Map<String, Object>> listCategories() {
-        return jdbc.query("SELECT id,name,parent_id,sort_no,created_at FROM weixuan_report_category ORDER BY sort_no,name", CAT_MAP);
+        return jdbc.query("SELECT id,name,parent_id,sort_no,create_time FROM weixuan_report_category ORDER BY sort_no,name", CAT_MAP);
     }
     public Map<String, Object> saveCategory(Map<String, Object> c) {
         String id = c.get("id") == null ? uid() : String.valueOf(c.get("id"));
-        upsert("weixuan_report_category", "id", id, new String[]{"name","parent_id","sort_no","created_at"},
+        upsert("weixuan_report_category", "id", id, new String[]{"name","parent_id","sort_no","create_time"},
                 new Object[]{c.get("name"), c.get("parentId"), c.get("sortNo") == null ? 0 : c.get("sortNo"), now()});
         c.put("id", id); return c;
     }

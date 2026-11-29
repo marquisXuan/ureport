@@ -12,10 +12,10 @@
 
     <groupId>com.weixuan.reports</groupId>
     <artifactId>weixuan-report</artifactId>
-    <version>2.4.0</version>
+    <version>1.0.0</version>
     <packaging>pom</packaging>
     <name>Weixuan Report Parent</name>
-    <description>微轩报表 - 前后端分离的报表工程，后端 Spring Boot 2.x / JDK 1.8</description>
+    <description>薇轩报表 - 前后端分离的报表工程，后端 Spring Boot 2.x / JDK 1.8</description>
 
     <modules>
         <module>weixuan-report-core</module>
@@ -29,7 +29,7 @@
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <weixuan.version>2.4.0</weixuan.version>
+        <weixuan.version>1.0.0</weixuan.version>
     </properties>
 
     <dependencyManagement>

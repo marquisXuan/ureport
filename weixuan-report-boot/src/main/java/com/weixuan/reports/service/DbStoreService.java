@@ -1,10 +1,7 @@
 package com.weixuan.reports.service;
 
 import java.io.File;
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -41,63 +38,6 @@ public class DbStoreService {
         schema.init();                 // 完整 11 张表 + 平滑升级
         dialect = schema.getDialect();
         migrateFromFiles();
-    }
-
-    // ==================== 方言识别与建表 ====================
-
-    private String detectDialect() {
-        try {
-            Connection conn = jdbc.getDataSource().getConnection();
-            try {
-                DatabaseMetaData md = conn.getMetaData();
-                String name = md.getDatabaseProductName().toLowerCase();
-                if (name.contains("mysql")) return "mysql";
-                if (name.contains("postgres")) return "postgres";
-                if (name.contains("oracle")) return "oracle";
-                if (name.contains("h2")) return "h2";
-                return "h2";
-            } finally { conn.close(); }
-        } catch (Exception e) {
-            return "h2";
-        }
-    }
-
-    /** 大文本字段类型 */
-    private String textType() {
-        if ("mysql".equals(dialect)) return "LONGTEXT";
-        if ("postgres".equals(dialect) || "highgo".equals(dialect)) return "TEXT";
-        if ("oracle".equals(dialect) || "dm".equals(dialect)) return "CLOB";
-        return "CLOB"; // H2
-    }
-
-    private void createTables() {
-        String t = textType();
-        // 报表表：name 唯一，content 存报表 XML
-        execute("CREATE TABLE IF NOT EXISTS weixuan_report_def ("
-                + "name VARCHAR(500) PRIMARY KEY, "
-                + "content " + t + ", "
-                + "update_time VARCHAR(30))");
-        // 元数据表：id 主键，name 类型，config 存整条 JSON（保持前端结构不变）
-        execute("CREATE TABLE IF NOT EXISTS weixuan_report_datasource ("
-                + "id VARCHAR(100) PRIMARY KEY, "
-                + "name VARCHAR(200), "
-                + "config " + t + ", "
-                + "update_time VARCHAR(30))");
-        execute("CREATE TABLE IF NOT EXISTS weixuan_report_dataset ("
-                + "id VARCHAR(100) PRIMARY KEY, "
-                + "name VARCHAR(200), "
-                + "datasource_id VARCHAR(100), "
-                + "config " + t + ", "
-                + "update_time VARCHAR(30))");
-    }
-
-    private void execute(String sql) {
-        try {
-            Statement st = jdbc.getDataSource().getConnection().createStatement();
-            try { st.execute(sql); } finally { st.close(); }
-        } catch (Exception e) {
-            throw new RuntimeException("建表失败: " + e.getMessage(), e);
-        }
     }
 
     // ==================== 报表 CRUD ====================

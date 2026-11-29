@@ -1,4 +1,4 @@
--- 微轩报表 · PostgreSQL / 瀚高 HighGo 建表脚本
+-- 薇轩报表 · PostgreSQL / 瀚高 HighGo 建表脚本
 -- 瀚高使用 hgdb-pgjdbc 时驱动类与 URL 仍是 org.postgresql.Driver / jdbc:postgresql://
 -- 手工执行；应用默认不会自动建表。表前缀：weixuan_report_
 
@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS weixuan_report_def (
   version INT DEFAULT 1,
   content TEXT,
   created_by VARCHAR(100),
-  created_at VARCHAR(30),
+  create_time VARCHAR(30),
   updated_by VARCHAR(100),
-  updated_at VARCHAR(30)
+  update_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_version (
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS weixuan_report_version (
   content TEXT,
   change_note VARCHAR(500),
   created_by VARCHAR(100),
-  created_at VARCHAR(30)
+  create_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_datasource (
@@ -40,9 +40,9 @@ CREATE TABLE IF NOT EXISTS weixuan_report_datasource (
   enabled BOOLEAN DEFAULT TRUE,
   config TEXT,
   created_by VARCHAR(100),
-  created_at VARCHAR(30),
+  create_time VARCHAR(30),
   updated_by VARCHAR(100),
-  updated_at VARCHAR(30)
+  update_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_dataset (
@@ -60,16 +60,16 @@ CREATE TABLE IF NOT EXISTS weixuan_report_dataset (
   fields_json TEXT,
   config TEXT,
   created_by VARCHAR(100),
-  created_at VARCHAR(30),
+  create_time VARCHAR(30),
   updated_by VARCHAR(100),
-  updated_at VARCHAR(30)
+  update_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_bind (
   report_name VARCHAR(500) NOT NULL,
   dataset_id VARCHAR(64) NOT NULL,
   scope VARCHAR(20) DEFAULT 'global',
-  created_at VARCHAR(30),
+  create_time VARCHAR(30),
   PRIMARY KEY (report_name, dataset_id)
 );
 
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS weixuan_report_log (
   action VARCHAR(50),
   detail TEXT,
   operator VARCHAR(100),
-  created_at VARCHAR(30)
+  create_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_user (
@@ -90,8 +90,8 @@ CREATE TABLE IF NOT EXISTS weixuan_report_user (
   password_enc TEXT,
   email VARCHAR(200),
   status VARCHAR(20) DEFAULT 'active',
-  created_at VARCHAR(30),
-  updated_at VARCHAR(30)
+  create_time VARCHAR(30),
+  update_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_role (
@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS weixuan_report_role (
   code VARCHAR(100) NOT NULL UNIQUE,
   name VARCHAR(100),
   description VARCHAR(500),
-  created_at VARCHAR(30)
+  create_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_user_role (
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS weixuan_report_category (
   name VARCHAR(200) NOT NULL,
   parent_id VARCHAR(64),
   sort_no INT DEFAULT 0,
-  created_at VARCHAR(30)
+  create_time VARCHAR(30)
 );
 
 CREATE TABLE IF NOT EXISTS weixuan_report_tag (

@@ -117,9 +117,9 @@ public class DbSchema {
                 + "version INT DEFAULT 1, "
                 + "content " + t + ", "
                 + "created_by VARCHAR(100), "
-                + "created_at " + ts + ", "
+                + "create_time " + ts + ", "
                 + "updated_by VARCHAR(100), "
-                + "updated_at " + ts + ")");
+                + "update_time " + ts + ")");
         // 2. 报表版本历史
         m.put("weixuan_report_version", "CREATE TABLE IF NOT EXISTS weixuan_report_version ("
                 + "id " + id + " PRIMARY KEY, "
@@ -128,7 +128,7 @@ public class DbSchema {
                 + "content " + t + ", "
                 + "change_note VARCHAR(500), "
                 + "created_by VARCHAR(100), "
-                + "created_at " + ts + ")");
+                + "create_time " + ts + ")");
         // 3. 数据源
         m.put("weixuan_report_datasource", "CREATE TABLE IF NOT EXISTS weixuan_report_datasource ("
                 + "id " + id + " PRIMARY KEY, "
@@ -143,9 +143,9 @@ public class DbSchema {
                 + "enabled " + boolType() + ", "
                 + "config " + t + ", "
                 + "created_by VARCHAR(100), "
-                + "created_at " + ts + ", "
+                + "create_time " + ts + ", "
                 + "updated_by VARCHAR(100), "
-                + "updated_at " + ts + ")");
+                + "update_time " + ts + ")");
         // 4. 数据集
         m.put("weixuan_report_dataset", "CREATE TABLE IF NOT EXISTS weixuan_report_dataset ("
                 + "id " + id + " PRIMARY KEY, "
@@ -162,15 +162,15 @@ public class DbSchema {
                 + "fields_json " + t + ", "
                 + "config " + t + ", "
                 + "created_by VARCHAR(100), "
-                + "created_at " + ts + ", "
+                + "create_time " + ts + ", "
                 + "updated_by VARCHAR(100), "
-                + "updated_at " + ts + ")");
+                + "update_time " + ts + ")");
         // 5. 报表-数据集关联
         m.put("weixuan_report_bind", "CREATE TABLE IF NOT EXISTS weixuan_report_bind ("
                 + "report_name VARCHAR(500) NOT NULL, "
                 + "dataset_id " + id + " NOT NULL, "
                 + "scope VARCHAR(20) DEFAULT 'global', "
-                + "created_at " + ts + ", "
+                + "create_time " + ts + ", "
                 + "PRIMARY KEY (report_name, dataset_id))");
         // 6. 操作日志
         m.put("weixuan_report_log", "CREATE TABLE IF NOT EXISTS weixuan_report_log ("
@@ -180,7 +180,7 @@ public class DbSchema {
                 + "action VARCHAR(50), "
                 + "detail " + t + ", "
                 + "operator VARCHAR(100), "
-                + "created_at " + ts + ")");
+                + "create_time " + ts + ")");
         // 7. 用户
         m.put("weixuan_report_user", "CREATE TABLE IF NOT EXISTS weixuan_report_user ("
                 + "id " + id + " PRIMARY KEY, "
@@ -189,15 +189,15 @@ public class DbSchema {
                 + "password_enc " + t + ", "
                 + "email VARCHAR(200), "
                 + "status VARCHAR(20) DEFAULT 'active', "
-                + "created_at " + ts + ", "
-                + "updated_at " + ts + ")");
+                + "create_time " + ts + ", "
+                + "update_time " + ts + ")");
         // 8. 角色
         m.put("weixuan_report_role", "CREATE TABLE IF NOT EXISTS weixuan_report_role ("
                 + "id " + id + " PRIMARY KEY, "
                 + "code VARCHAR(100) NOT NULL UNIQUE, "
                 + "name VARCHAR(100), "
                 + "description VARCHAR(500), "
-                + "created_at " + ts + ")");
+                + "create_time " + ts + ")");
         // 9. 用户-角色
         m.put("weixuan_report_user_role", "CREATE TABLE IF NOT EXISTS weixuan_report_user_role ("
                 + "user_id " + id + " NOT NULL, "
@@ -209,7 +209,7 @@ public class DbSchema {
                 + "name VARCHAR(200) NOT NULL, "
                 + "parent_id " + id + ", "
                 + "sort_no INT DEFAULT 0, "
-                + "created_at " + ts + ")");
+                + "create_time " + ts + ")");
         // 11. 报表-标签（标签用文本存，关联表便于检索）
         m.put("weixuan_report_tag", "CREATE TABLE IF NOT EXISTS weixuan_report_tag ("
                 + "report_name VARCHAR(500) NOT NULL, "
@@ -237,9 +237,11 @@ public class DbSchema {
         addColumnIfMissing("weixuan_report_def", "status", "VARCHAR(20) DEFAULT 'draft'");
         addColumnIfMissing("weixuan_report_def", "version", "INT DEFAULT 1");
         addColumnIfMissing("weixuan_report_def", "created_by", "VARCHAR(100)");
-        addColumnIfMissing("weixuan_report_def", "created_at", ts);
+        renameColumnIfExists("weixuan_report_def", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_def", "create_time", ts);
         addColumnIfMissing("weixuan_report_def", "updated_by", "VARCHAR(100)");
-        addColumnIfMissing("weixuan_report_def", "updated_at", ts);
+        renameColumnIfExists("weixuan_report_def", "updated_at", "update_time");
+        addColumnIfMissing("weixuan_report_def", "update_time", ts);
 
         addColumnIfMissing("weixuan_report_datasource", "display_name", "VARCHAR(200)");
         addColumnIfMissing("weixuan_report_datasource", "type", "VARCHAR(30)");
@@ -250,9 +252,11 @@ public class DbSchema {
         addColumnIfMissing("weixuan_report_datasource", "password_enc", t);
         addColumnIfMissing("weixuan_report_datasource", "enabled", boolType());
         addColumnIfMissing("weixuan_report_datasource", "created_by", "VARCHAR(100)");
-        addColumnIfMissing("weixuan_report_datasource", "created_at", ts);
+        renameColumnIfExists("weixuan_report_datasource", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_datasource", "create_time", ts);
         addColumnIfMissing("weixuan_report_datasource", "updated_by", "VARCHAR(100)");
-        addColumnIfMissing("weixuan_report_datasource", "updated_at", ts);
+        renameColumnIfExists("weixuan_report_datasource", "updated_at", "update_time");
+        addColumnIfMissing("weixuan_report_datasource", "update_time", ts);
 
         addColumnIfMissing("weixuan_report_dataset", "display_name", "VARCHAR(200)");
         addColumnIfMissing("weixuan_report_dataset", "type", "VARCHAR(30)");
@@ -264,13 +268,26 @@ public class DbSchema {
         addColumnIfMissing("weixuan_report_dataset", "json_path", "VARCHAR(200)");
         addColumnIfMissing("weixuan_report_dataset", "fields_json", t);
         addColumnIfMissing("weixuan_report_dataset", "created_by", "VARCHAR(100)");
-        addColumnIfMissing("weixuan_report_dataset", "created_at", ts);
+        renameColumnIfExists("weixuan_report_dataset", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_dataset", "create_time", ts);
         addColumnIfMissing("weixuan_report_dataset", "updated_by", "VARCHAR(100)");
-        addColumnIfMissing("weixuan_report_dataset", "updated_at", ts);
-        // 旧表用 update_time，新代码用 updated_at：迁移值
-        try { jdbc.update("UPDATE weixuan_report_def SET updated_at = update_time WHERE updated_at IS NULL AND update_time IS NOT NULL"); } catch (Exception ignore) {}
-        try { jdbc.update("UPDATE weixuan_report_datasource SET updated_at = update_time WHERE updated_at IS NULL AND update_time IS NOT NULL"); } catch (Exception ignore) {}
-        try { jdbc.update("UPDATE weixuan_report_dataset SET updated_at = update_time WHERE updated_at IS NULL AND update_time IS NOT NULL"); } catch (Exception ignore) {}
+        renameColumnIfExists("weixuan_report_dataset", "updated_at", "update_time");
+        addColumnIfMissing("weixuan_report_dataset", "update_time", ts);
+        // 存量库统一列名：created_at → create_time / updated_at → update_time
+        renameColumnIfExists("weixuan_report_user", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_user", "create_time", ts);
+        renameColumnIfExists("weixuan_report_user", "updated_at", "update_time");
+        addColumnIfMissing("weixuan_report_user", "update_time", ts);
+        renameColumnIfExists("weixuan_report_version", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_version", "create_time", ts);
+        renameColumnIfExists("weixuan_report_log", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_log", "create_time", ts);
+        renameColumnIfExists("weixuan_report_bind", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_bind", "create_time", ts);
+        renameColumnIfExists("weixuan_report_role", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_role", "create_time", ts);
+        renameColumnIfExists("weixuan_report_category", "created_at", "create_time");
+        addColumnIfMissing("weixuan_report_category", "create_time", ts);
     }
 
     private Set<String> columnsOf(String table) {
@@ -302,6 +319,15 @@ public class DbSchema {
                     : "ALTER TABLE " + table + " ADD COLUMN " + column + " " + type;
             execute(sql);
         } catch (Exception e) { /* 某些库不支持 IF NOT EXISTS，忽略已存在错误 */ }
+    }
+
+    /** 存量库列名迁移：updated_at → update_time（已存在新列时跳过） */
+    private void renameColumnIfExists(String table, String from, String to) {
+        try {
+            Set<String> cols = columnsOf(table);
+            if (!cols.contains(from.toLowerCase()) || cols.contains(to.toLowerCase())) return;
+            execute("ALTER TABLE " + table + " RENAME COLUMN " + from + " TO " + to);
+        } catch (Exception e) { /* 不支持 RENAME COLUMN 的库忽略，后续 addColumnIfMissing 兜底 */ }
     }
 
     private void execute(String sql) {

@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.weixuan.reports</groupId>
         <artifactId>weixuan-report</artifactId>
-        <version>2.4.0</version>
+        <version>1.0.0</version>
     </parent>
 
     <artifactId>weixuan-report-starter</artifactId>

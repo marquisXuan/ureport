@@ -54,3 +54,8 @@ pnpm-debug.log*
 !/weixuan-files/.gitkeep
 # 外部 JDBC 驱动放这里，jar 不入库
 /drivers/*.jar
+
+
+
+.workbuddy
+data

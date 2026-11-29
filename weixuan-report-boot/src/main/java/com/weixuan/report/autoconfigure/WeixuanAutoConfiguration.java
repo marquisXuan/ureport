@@ -35,7 +35,7 @@ import com.weixuan.reports.web.MiscController;
 import com.weixuan.reports.web.PreviewController;
 
 /**
- * 微轩报表自动配置。
+ * 薇轩报表自动配置。
  *
  * <p>项目 A 在自己的 Spring Boot 启动类所在工程引入 weixuan-report-boot 依赖后，
  * 无需依赖本工程的 WeixuanApplication，也无需手工 import XML：

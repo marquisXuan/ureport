@@ -7,7 +7,7 @@
           <path fill="currentColor" d="M12 2.6c-1.5 0-2.4 1.2-2.4 2.6 0 .5.1.9.3 1.3-1.1-.7-2.4-.7-3.2.1-1 1-1 2.5-.1 3.5.4.4.9.7 1.5.8-1.3.4-2.2 1.5-2.2 2.9 0 1.6 1.3 2.9 2.9 2.9.7 0 1.3-.2 1.8-.6-.4 1.3-.1 2.8.9 3.7 1 1 2.6 1 3.6 0 1-.9 1.3-2.4.9-3.7.5.4 1.1.6 1.8.6 1.6 0 2.9-1.3 2.9-2.9 0-1.4-.9-2.5-2.2-2.9.6-.1 1.1-.4 1.5-.8.9-1 .9-2.5-.1-3.5-.8-.8-2.1-.8-3.2-.1.2-.4.3-.8.3-1.3 0-1.4-.9-2.6-2.4-2.6z"/>
           <circle cx="12" cy="12" r="2.4" fill="#fff"/>
         </svg>
-        <span class="sn-brand-name">微轩报表</span>
+        <span class="sn-brand-name">薇轩报表</span>
       </div>
 
       <nav class="app-nav">
@@ -68,7 +68,7 @@ const isDesigner = computed(() => route.name === 'designer')
 const currentTitle = computed(() => {
   if (route.name === 'designer') return '报表设计器'
   const m = menus.find((x) => x.path === route.path)
-  return m ? m.label : '微轩报表'
+  return m ? m.label : '薇轩报表'
 })
 
 function isActive(path) {
