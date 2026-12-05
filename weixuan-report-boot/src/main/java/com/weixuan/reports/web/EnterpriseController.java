@@ -111,6 +111,14 @@ public class EnterpriseController {
     @PostMapping("/category/delete")
     public Map<String, Object> deleteCategory(@RequestParam String id) { store.deleteCategory(id); return ok(); }
 
+    /** 给报表设置分类（report 兼容 db: 前缀；categoryId 为空表示取消分类） */
+    @PostMapping("/report/category")
+    public Map<String, Object> setReportCategory(@RequestParam String report,
+                                                 @RequestParam(required = false) String categoryId) {
+        store.setReportCategory(report, categoryId);
+        return ok();
+    }
+
     // ============ 标签 ============
     @GetMapping("/tags")
     public List<String> tags(@RequestParam String report) { return store.tagsOf(report); }

@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,10 +54,13 @@ public class DatabaseReportProvider implements ReportProvider {
     public List<ReportFile> getReportFiles() {
         List<ReportFile> list = new ArrayList<ReportFile>();
         if (!enabled()) return list;
-        for (String name : store.listReportNames()) {
+        for (Map<String, Object> row : store.listReportFiles()) {
+            String name = String.valueOf(row.get("name"));
             Calendar cal = Calendar.getInstance();
             ReportFile rf = new ReportFile(name, cal.getTime());
-            rf.setReportType(store.reportType(name));
+            rf.setReportType(row.get("reportType") == null ? "custom" : String.valueOf(row.get("reportType")));
+            rf.setCategoryId(row.get("categoryId") == null ? null : String.valueOf(row.get("categoryId")));
+            rf.setCategoryName(row.get("categoryName") == null ? null : String.valueOf(row.get("categoryName")));
             list.add(rf);
         }
         return list;

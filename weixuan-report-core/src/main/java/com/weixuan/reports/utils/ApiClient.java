@@ -30,8 +30,27 @@ import org.springframework.web.client.RestTemplate;
 public final class ApiClient {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Pattern PARAM = Pattern.compile("\\$\\{([^}]+)\\}");
+    /** 当前服务地址，用于解析 API 数据源中的相对路径 */
+    private static volatile String baseUrl;
 
     private ApiClient() { }
+
+    /** 设置当前服务基础地址，应用启动时由 WebServerInitializedEvent 注入 */
+    public static void setBaseUrl(String url) {
+        if (url != null && url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        baseUrl = url;
+    }
+
+    private static String resolveUrl(String url) {
+        if (url == null) return null;
+        String trimmed = url.trim();
+        if (trimmed.startsWith("/") && baseUrl != null) {
+            return baseUrl + trimmed;
+        }
+        return trimmed;
+    }
 
     /** 发起请求并返回可渲染的数据行 */
     @SuppressWarnings("unchecked")
@@ -42,7 +61,7 @@ public final class ApiClient {
             throw new IllegalArgumentException("API URL 不能为空");
         }
         Map<String, Object> params = parameters == null ? new HashMap<String, Object>() : parameters;
-        String realUrl = replace(url, params);
+        String realUrl = resolveUrl(replace(url, params));
         String realBody = body == null ? null : replace(body, params);
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();

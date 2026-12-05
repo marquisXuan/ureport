@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
     base: env.VITE_WEIXUAN_BASE || '/',
     plugins: [vue()],
     server: {
+      // 监听 IPv4 回环，避免外部代理访问 127.0.0.1:5173 时因仅监听 [::1] 而连接被拒
+      host: '127.0.0.1',
       port: 5173,
       // 开发环境代理：/api 转发到 Spring Boot 后端，解决跨域
       proxy: {

@@ -26,6 +26,10 @@ public class ReportFile {
 	private Date updateDate;
 	/** 报表类型：builtin 内置 / preset 预置 / custom 自定义（默认） */
 	private String reportType = "custom";
+	/** 所属分类 ID（weixuan_report_category.id），未归类为 null */
+	private String categoryId;
+	/** 所属分类名称，便于前端直接展示 */
+	private String categoryName;
 
 	public ReportFile(String name, Date updateDate) {
 		this.name = name;
@@ -33,6 +37,10 @@ public class ReportFile {
 	}
 	public String getReportType() { return reportType; }
 	public void setReportType(String reportType) { this.reportType = reportType; }
+	public String getCategoryId() { return categoryId; }
+	public void setCategoryId(String categoryId) { this.categoryId = categoryId; }
+	public String getCategoryName() { return categoryName; }
+	public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
 	public String getName() {
 		return name;
 	}

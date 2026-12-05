@@ -10,11 +10,14 @@ const routes = [
   { path: '/datasource', name: 'datasource', component: DatasourceManage, meta: { title: '数据源管理' } },
   { path: '/dataset', name: 'dataset', component: DatasetManage, meta: { title: '数据集管理' } },
   { path: '/template', name: 'template', component: TemplateManage, meta: { title: '预置模板' } },
-  { path: '/designer', name: 'designer', component: Designer, meta: { title: '报表设计器' } }
+  { path: '/designer', name: 'designer', component: Designer, meta: { title: '报表设计器' } },
+  // 入口控制器会重定向到 /<base>/index.html；直接落到该地址时回到首页，避免空白页
+  { path: '/index.html', redirect: '/' }
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // base 跟随 Vite 的 base（/weixuan-report/ 或 /），保证部署在子路径下也能默认命中首页
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes
 })
 

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<weixuan xmlns="http://www.example.org/weixuan2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.example.org/weixuan2 http://www.example.org/weixuan2 ">
+	<cell expand="None" left-cell="C9" name="A1" row="1" col="1" col-span="2">
+		<simple-value><![CDATA[脊 背 签]]></simple-value>
+		<cell-style font-size="16" bold="true" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A2" row="2" col="1">
+		<simple-value><![CDATA[全宗号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B2" row="2" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="fondsNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A3" row="3" col="1">
+		<simple-value><![CDATA[目录号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B3" row="3" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="catalogNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A4" row="4" col="1">
+		<simple-value><![CDATA[案卷号/盒号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B4" row="4" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="volumeNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A5" row="5" col="1">
+		<simple-value><![CDATA[年度]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B5" row="5" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="year"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A6" row="6" col="1">
+		<simple-value><![CDATA[保管期限]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B6" row="6" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="retentionPeriod"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A7" row="7" col="1">
+		<simple-value><![CDATA[密级]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B7" row="7" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="secrecyLevel"></dataset-value>
+		<cell-style font-size="12" bold="true" forecolor="255,0,0" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A8" row="8" col="1">
+		<simple-value><![CDATA[起止件号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B8" row="8" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="startEndItemNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="C9" name="A9" row="9" col="1">
+		<simple-value><![CDATA[案卷题名]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="C9" name="B9" row="9" col="2">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="volumeTitle"></dataset-value>
+		<cell-style font-size="10" align="left" valign="middle" wrap-compute="true">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+		<condition-property-item name="案卷分组分页" type="normal">
+			<condition property="_archiveGroupEnd" op="==">
+				<value>true</value>
+			</condition>
+			<paging position="after" line="0"/>
+		</condition-property-item>
+	</cell>
+
+	<cell expand="Down" left-cell="root" top-cell="root" name="C9" row="9" col="3">
+		<dataset-value dataset-name="脊背签" aggregate="group" property="volumeNo"></dataset-value>
+		<condition-property-item name="隐藏分组值" type="normal" new-value="&#160;">
+			<condition type="expression" op="==">
+				<left>1</left>
+				<right>1</right>
+			</condition>
+		</condition-property-item>
+	</cell>
+
+	<row row-number="1" height="42"/>
+	<row row-number="2" height="34"/>
+	<row row-number="3" height="34"/>
+	<row row-number="4" height="34"/>
+	<row row-number="5" height="34"/>
+	<row row-number="6" height="34"/>
+	<row row-number="7" height="34"/>
+	<row row-number="8" height="34"/>
+	<row row-number="9" height="90"/>
+
+	<column col-number="1" width="60"/>
+	<column col-number="2" width="140"/>
+	<column col-number="3" width="0" hide="true"/>
+
+	<paper type="CUSTOM" width="220" height="700" orientation="portrait" left-margin="10" right-margin="10" top-margin="10" bottom-margin="10" paging-mode="fitpage"></paper>
+
+	<datasource name="档案接口" type="api" url="/api/weixuan/archive/spineLabel" method="GET" content-type="application/json">
+		<dataset name="脊背签" method="GET" content-type="application/json">
+			<field name="fondsNo" label="全宗号"/>
+			<field name="catalogNo" label="目录号"/>
+			<field name="volumeNo" label="案卷号/盒号"/>
+			<field name="year" label="年度"/>
+			<field name="retentionPeriod" label="保管期限"/>
+			<field name="secrecyLevel" label="密级"/>
+			<field name="startEndItemNo" label="起止件号"/>
+			<field name="volumeTitle" label="案卷题名"/>
+		</dataset>
+	</datasource>
+</weixuan>

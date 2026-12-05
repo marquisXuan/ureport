@@ -16,6 +16,11 @@
               </svg>
             </button>
           </div>
+          <select v-model="filterCategory" class="hp-filter-select" title="按分类筛选">
+            <option value="">全部分类</option>
+            <option value="__uncategorized__">未分类</option>
+            <option v-for="c in flatCategories" :key="c.id" :value="c.id">{{ c.indent }}{{ c.name }}</option>
+          </select>
           <div class="hp-view-toggle">
             <button :class="{ active: view === 'card' }" @click="view = 'card'">▦ 卡片</button>
             <button :class="{ active: view === 'table' }" @click="view = 'table'">☰ 表格</button>
@@ -33,14 +38,15 @@
           <div v-for="r in pagedReports" :key="r.file" class="hp-report-card" @click="design(r)" title="单击打开设计器">
             <div class="hp-thumb">
               <svg viewBox="0 0 48 56" class="hp-excel-icon" aria-hidden="true">
-                <path fill="#1e9e6a" d="M4 2h26l14 14v38a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
-                <path fill="#0f7a4f" d="M30 2l14 14H30z"/>
+                <path fill="#2563eb" d="M4 2h26l14 14v38a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+                <path fill="#1d4ed8" d="M30 2l14 14H30z"/>
                 <rect x="10" y="22" width="14" height="14" rx="1.5" fill="#fff"/>
-                <path fill="#1e9e6a" d="M14 24h6v3h-6zm0 5h6v3h-6zm1-11h4l5 11h-4l-1-2h-4l-1 2h-4z"/>
+                <path fill="#2563eb" d="M14 24h6v3h-6zm0 5h6v3h-6zm1-11h4l5 11h-4l-1-2h-4l-1 2h-4z"/>
                 <rect x="27" y="22" width="11" height="14" rx="1" fill="#fff" opacity=".92"/>
-                <path stroke="#1e9e6a" stroke-width="1" d="M27 27h11M27 32h11M31 22v14"/>
+                <path stroke="#2563eb" stroke-width="1" d="M27 27h11M27 32h11M31 22v14"/>
               </svg>
               <span v-if="r.builtin" class="hp-builtin-tag">内置</span>
+              <span v-if="r.categoryName" class="hp-category-tag" :title="'分类：' + r.categoryName">{{ r.categoryName }}</span>
             </div>
             <div class="hp-card-foot">
               <span class="hp-card-name" :title="r.name">{{ r.displayName }}</span>
@@ -55,6 +61,7 @@
                   <button title="更多" @click.stop="toggleMore(r.file)">⋯</button>
                   <div v-if="moreOpen === r.file" class="hp-more-menu" @click.stop>
                     <button @click="preview(r)">▷ 预览报表</button>
+                    <button v-if="!r.builtin && r.file.startsWith('db:')" @click="openCategory(r)">▤ 设置分类</button>
                     <button v-if="!r.builtin && r.file.startsWith('db:')" @click="openVersions(r)">↶ 版本历史</button>
                     <button @click="exportFile(r, 'pdf')">📕 导出 PDF</button>
                     <button @click="exportFile(r, 'word')">📘 导出 Word</button>
@@ -77,13 +84,17 @@
           <table class="hp-table">
             <thead>
               <tr>
-                <th>报表名称</th><th>类型</th><th>更新时间</th><th>来源</th><th class="hp-col-ops">操作</th>
+                <th>报表名称</th><th>类型</th><th>分类</th><th>更新时间</th><th>来源</th><th class="hp-col-ops">操作</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="r in pagedReports" :key="r.file">
                 <td><span class="hp-file-ico">▤</span>{{ r.displayName }}</td>
-                <td><span class="hp-type-tag">报表</span></td>
+                <td><span class="hp-type-tag">{{ typeText(r.reportType) }}</span></td>
+                <td>
+                  <button v-if="!r.builtin && r.file.startsWith('db:')" class="hp-link hp-cat-link" @click="openCategory(r)">{{ r.categoryName || '未分类' }}</button>
+                  <span v-else>{{ r.categoryName || '—' }}</span>
+                </td>
                 <td>{{ r.updateText }}</td>
                 <td>{{ r.providerName }}</td>
                 <td class="hp-col-ops">
@@ -94,7 +105,7 @@
                   <button class="hp-link danger" v-if="!r.builtin" @click="remove(r)">删除</button>
                 </td>
               </tr>
-              <tr v-if="!pagedReports.length"><td colspan="5" class="hp-table-empty">暂无报表数据</td></tr>
+              <tr v-if="!pagedReports.length"><td colspan="6" class="hp-table-empty">暂无报表数据</td></tr>
             </tbody>
           </table>
         </div>
@@ -128,6 +139,11 @@
             <label :class="{ active: newType === 'preset' }"><input type="radio" value="preset" v-model="newType" /> 预置报表</label>
             <label :class="{ active: newType === 'builtin' }"><input type="radio" value="builtin" v-model="newType" /> 内置报表</label>
           </div>
+          <label class="hp-label-gap">所属分类</label>
+          <select v-model="newCategoryId">
+            <option value="">未分类</option>
+            <option v-for="c in flatCategories" :key="c.id" :value="c.id">{{ c.indent }}{{ c.name }}</option>
+          </select>
           <p class="hp-modal-tip">预置/内置报表会显示在「预置模板」页供复用；默认创建自定义报表。</p>
         </div>
         <div class="hp-modal-foot">
@@ -138,7 +154,25 @@
     </div>
 
     <VersionModal v-if="versionFile" :file="versionFile" @close="versionFile = ''" @rolled="loadReports" />
-    <CategoryModal v-if="categoryDialog" @close="categoryDialog = false" @changed="loadReports" />
+    <CategoryModal v-if="categoryDialog" @close="categoryDialog = false" @changed="onCategoryChanged" />
+
+    <!-- 设置报表分类弹窗 -->
+    <div v-if="categoryTarget" class="hp-modal-mask" @click.self="categoryTarget = null">
+      <div class="hp-modal hp-modal-sm">
+        <div class="hp-modal-head"><span>设置分类 · {{ categoryTarget.displayName }}</span><button class="hp-modal-x" @click="categoryTarget = null">×</button></div>
+        <div class="hp-modal-body">
+          <label>所属分类</label>
+          <select v-model="categoryTarget.categoryId">
+            <option value="">未分类</option>
+            <option v-for="c in flatCategories" :key="c.id" :value="c.id">{{ c.indent }}{{ c.name }}</option>
+          </select>
+        </div>
+        <div class="hp-modal-foot">
+          <button class="hp-btn" @click="categoryTarget = null">取消</button>
+          <button class="hp-btn primary" @click="saveCategoryForReport" :disabled="savingCategory">{{ savingCategory ? '保存中…' : '确定' }}</button>
+        </div>
+      </div>
+    </div>
 
     <div v-if="toast" class="toast">{{ toast }}</div>
   </div>
@@ -156,6 +190,8 @@ import CategoryModal from '../components/designer/CategoryModal.vue'
 const router = useRouter()
 const keyword = ref('')
 const searchTerm = ref('')
+const filterCategory = ref('')
+const categories = ref([])
 const view = ref('card')
 const page = ref(1)
 const pageSize = ref(10)
@@ -168,6 +204,9 @@ const toast = ref('')
 const newDialog = ref(false)
 const newName = ref('')
 const newType = ref('custom')
+const newCategoryId = ref('')
+const categoryTarget = ref(null)
+const savingCategory = ref(false)
 const newNameInput = ref(null)
 const creating = ref(false)
 const fileInput = ref(null)
@@ -175,14 +214,15 @@ const fileInput = ref(null)
 // 新建报表的空白模板：与设计器默认一致（10 行 × 11 列 A~K）
 const BLANK_XML = tableToXml(createEmptyReport())
 
-const BUILTIN = {
-  file: 'classpath:template/template.weixuan.xml',
-  name: 'template.weixuan.xml',
-  displayName: '示例报表',
-  updateText: '内置',
-  providerName: '系统内置',
-  builtin: true
-}
+const BUILTIN_TEMPLATES = [
+  { file: 'classpath:template/template.weixuan.xml', name: 'template.weixuan.xml', displayName: '示例报表', desc: '系统内置的标准报表模板' },
+  { file: 'classpath:template/archive/file-catalog.weixuan.xml', name: 'file-catalog.weixuan.xml', displayName: '文件目录', desc: '档案文件目录' },
+  { file: 'classpath:template/archive/volume-catalog.weixuan.xml', name: 'volume-catalog.weixuan.xml', displayName: '卷内目录', desc: '档案卷内目录' },
+  { file: 'classpath:template/archive/box-catalog.weixuan.xml', name: 'box-catalog.weixuan.xml', displayName: '盒内目录', desc: '档案盒内目录' },
+  { file: 'classpath:template/archive/backup-note.weixuan.xml', name: 'backup-note.weixuan.xml', displayName: '备考表', desc: '档案备考表' },
+  { file: 'classpath:template/archive/spine-label.weixuan.xml', name: 'spine-label.weixuan.xml', displayName: '脊背签', desc: '档案脊背签' },
+  { file: 'classpath:template/archive/cover-label.weixuan.xml', name: 'cover-label.weixuan.xml', displayName: '面签', desc: '档案面签' }
+].map((t) => ({ ...t, reportType: 'builtin', updateText: '内置', providerName: '系统内置', builtin: true }))
 
 async function loadReports() {
   moreOpen.value = null
@@ -203,19 +243,52 @@ async function loadReports() {
           name: f.name,
           displayName: f.name.replace(/\.weixuan\.xml$/i, ''),
           reportType: f.reportType || 'custom',
+          categoryId: f.categoryId || '',
+          categoryName: f.categoryName || '',
           updateText: formatDate(f.updateDate),
           providerName: p.name || prefix,
           builtin: false
         })
       }
     }
-    list.push(BUILTIN)
+    list.push(...BUILTIN_TEMPLATES.filter((t) => !list.some((r) => r.displayName === t.displayName)))
     reports.value = list
     if (page.value > totalPages.value) page.value = Math.max(1, totalPages.value)
   } catch (e) {
     notify('加载报表列表失败：' + (e.message || e))
   }
 }
+
+async function loadCategories() {
+  try { categories.value = (await api.adminCategories()).data || [] }
+  catch (e) { /* 分类加载失败不阻断报表列表 */ }
+}
+
+// 分类下拉的扁平化（带缩进）
+const flatCategories = computed(() => {
+  const out = []
+  const walk = (parent, depth) => {
+    for (const c of categories.value.filter(x => (x.parentId || '') === parent).sort((a, b) => (a.sortNo || 0) - (b.sortNo || 0))) {
+      out.push({ ...c, indent: '　'.repeat(depth) + (depth ? '└ ' : '') })
+      walk(c.id, depth + 1)
+    }
+  }
+  walk('', 0)
+  return out
+})
+// 选中父分类时，连同子分类下的报表一起显示
+function categoryIdsUnder(id) {
+  const ids = [id]
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const c of categories.value) {
+      if (c.parentId && ids.indexOf(c.parentId) >= 0 && ids.indexOf(c.id) < 0) { ids.push(c.id); changed = true }
+    }
+  }
+  return ids
+}
+function typeText(t) { return t === 'preset' ? '预置' : t === 'builtin' ? '内置' : '报表' }
 
 function formatDate(v) {
   if (!v) return '—'
@@ -225,9 +298,18 @@ function formatDate(v) {
 
 function doSearch() { searchTerm.value = keyword.value.trim(); page.value = 1 }
 const filteredReports = computed(() => {
-  if (!searchTerm.value) return reports.value
+  let list = reports.value
+  if (filterCategory.value) {
+    if (filterCategory.value === '__uncategorized__') {
+      list = list.filter((r) => !r.categoryId)
+    } else {
+      const ids = categoryIdsUnder(filterCategory.value)
+      list = list.filter((r) => ids.indexOf(r.categoryId) >= 0)
+    }
+  }
+  if (!searchTerm.value) return list
   const q = searchTerm.value.toLowerCase()
-  return reports.value.filter((r) => r.displayName.toLowerCase().includes(q) || r.name.toLowerCase().includes(q))
+  return list.filter((r) => r.displayName.toLowerCase().includes(q) || r.name.toLowerCase().includes(q))
 })
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredReports.value.length / pageSize.value)))
 const pagedReports = computed(() => {
@@ -237,17 +319,37 @@ const pagedReports = computed(() => {
 
 function design(r) {
   // 单击报表 → 在新标签页打开设计器，并传递友好名称
-  const query = new URLSearchParams({ _u: r.file, name: r.displayName })
-  window.open(`${location.origin}/designer?${query.toString()}`, '_blank')
+  const href = router.resolve({ path: '/designer', query: { _u: r.file, name: r.displayName } }).href
+  window.open(href, '_blank')
 }
 function preview(r) {
   moreOpen.value = null
-  const query = new URLSearchParams({ _u: r.file, name: r.displayName, preview: '1' })
-  window.open(`${location.origin}/designer?${query.toString()}`, '_blank')
+  const href = router.resolve({ path: '/designer', query: { _u: r.file, name: r.displayName, preview: '1' } }).href
+  window.open(href, '_blank')
 }
 function exportFile(r, type) { moreOpen.value = null; window.open(api.exportUrl(type, { _u: r.file }), '_blank') }
 function toggleMore(file) { moreOpen.value = moreOpen.value === file ? null : file }
 function openVersions(r) { moreOpen.value = null; versionFile.value = r.file }
+
+function openCategory(r) {
+  moreOpen.value = null
+  categoryTarget.value = { file: r.file, displayName: r.displayName, categoryId: r.categoryId || '' }
+}
+async function saveCategoryForReport() {
+  if (!categoryTarget.value) return
+  savingCategory.value = true
+  try {
+    await api.setReportCategory(categoryTarget.value.file, categoryTarget.value.categoryId)
+    notify('✓ 已设置分类')
+    categoryTarget.value = null
+    await loadReports()
+  } catch (e) { notify('设置失败：' + (e.message || e)) }
+  finally { savingCategory.value = false }
+}
+async function onCategoryChanged() {
+  await loadCategories()
+  await loadReports()
+}
 
 async function remove(r) {
   if (!window.confirm(`确定删除报表「${r.displayName}」吗？此操作不可恢复。`)) return
@@ -261,6 +363,7 @@ async function remove(r) {
 async function openNewDialog() {
   newName.value = ''
   newType.value = 'custom'
+  newCategoryId.value = ''
   newDialog.value = true
   await nextTick()
   newNameInput.value?.focus()
@@ -273,6 +376,7 @@ async function createReport() {
   creating.value = true
   try {
     await api.saveReportFile(file, BLANK_XML, newType.value)
+    if (newCategoryId.value) await api.setReportCategory(file, newCategoryId.value)
     newDialog.value = false
     notify('✓ 已创建 ' + name)
     keyword.value = ''; searchTerm.value = ''
@@ -307,5 +411,5 @@ function notify(msg) {
   toastTimer = setTimeout(() => { toast.value = '' }, 3200)
 }
 
-onMounted(loadReports)
+onMounted(() => { loadReports(); loadCategories() })
 </script>

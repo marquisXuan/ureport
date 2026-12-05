@@ -60,7 +60,7 @@
       </div>
 
       <div class="tpl-hint">
-        <b>说明：</b>点击模板会以该模板为基础打开设计器，编辑后请使用「另存为」保存为新报表，避免覆盖模板本身。
+        <b>说明：</b>内置模板在开发环境可直接保存覆盖；其他预置模板编辑后请使用「另存为」保存为新报表。
       </div>
     </div>
 
@@ -69,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 
@@ -77,10 +77,21 @@ const router = useRouter()
 const presets = ref([])
 const toast = ref('')
 
-const BUILTIN_FILE = 'classpath:template/template.weixuan.xml'
-const builtinTemplates = [
-  { file: BUILTIN_FILE, name: '示例报表模板', desc: '系统内置的标准报表模板', content: null }
+const BUILTIN_TEMPLATES = [
+  { file: 'classpath:template/template.weixuan.xml', name: '示例报表模板', desc: '系统内置的标准报表模板' },
+  { file: 'classpath:template/archive/file-catalog.weixuan.xml', name: '文件目录', desc: '档号、文号、责任者、题名等文件目录清单' },
+  { file: 'classpath:template/archive/volume-catalog.weixuan.xml', name: '卷内目录', desc: '按案卷号、案卷题名查询的卷内文件目录' },
+  { file: 'classpath:template/archive/box-catalog.weixuan.xml', name: '盒内目录', desc: '按盒号、盒名查询的盒内文件目录' },
+  { file: 'classpath:template/archive/backup-note.weixuan.xml', name: '备考表', desc: '件数、页数、起止日期、立卷与检查信息' },
+  { file: 'classpath:template/archive/spine-label.weixuan.xml', name: '脊背签', desc: '全宗号、目录号、案卷号/盒号、密级等脊背标签' },
+  { file: 'classpath:template/archive/cover-label.weixuan.xml', name: '面签', desc: '全宗名称、案卷题名、档号、密级等封面标签' }
 ]
+
+// 数据库里已初始化的同名内置报表优先展示，避免重复卡片
+const builtinTemplates = computed(() => {
+  const names = new Set(presets.value.map((t) => t.name))
+  return BUILTIN_TEMPLATES.filter((t) => !names.has(t.name))
+})
 
 async function loadAll() {
   try {
@@ -105,8 +116,8 @@ function useBlank() {
   router.push({ path: '/designer', query: { new: '1' } })
 }
 function useTemplate(t) {
-  const query = new URLSearchParams({ _u: t.file, fromTemplate: '1', name: t.name })
-  window.open(`${location.origin}/designer?${query.toString()}`, '_blank')
+  const href = router.resolve({ path: '/designer', query: { _u: t.file, fromTemplate: '1', name: t.name } }).href
+  window.open(href, '_blank')
 }
 
 let toastTimer = null

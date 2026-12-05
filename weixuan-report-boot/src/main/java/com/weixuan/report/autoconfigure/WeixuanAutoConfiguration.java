@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import javax.sql.DataSource;
 
 import com.weixuan.reports.Utils;
+import com.weixuan.reports.archive.ArchiveAutoConfiguration;
 import com.weixuan.reports.config.JacksonConfig;
 import com.weixuan.reports.definition.datasource.BuildinDatasource;
 import com.weixuan.reports.definition.datasource.JdbcDatasourceDefinition;
@@ -63,6 +64,7 @@ import com.weixuan.reports.web.PreviewController;
         "classpath:weixuan-font-context.xml"
 })
 @Import({
+        ArchiveAutoConfiguration.class,
         JacksonConfig.class,
         StorageModeConfig.class,
         WeixuanWebConfig.class,

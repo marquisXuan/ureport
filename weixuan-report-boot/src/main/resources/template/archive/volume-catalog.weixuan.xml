@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<weixuan xmlns="http://www.example.org/weixuan2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.example.org/weixuan2 http://www.example.org/weixuan2 ">
+	<cell expand="None" left-cell="K4" name="A1" row="1" col="1" col-span="10">
+		<simple-value><![CDATA[卷内目录]]></simple-value>
+		<cell-style font-size="18" bold="true" align="center" valign="middle"></cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="K4" name="A2" row="2" col="1">
+		<simple-value><![CDATA[案卷号：]]></simple-value>
+		<cell-style font-size="10" bold="true" align="right" valign="middle"></cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="B2" row="2" col="2">
+		<dataset-value dataset-name="卷内目录" aggregate="group" property="volumeNo"></dataset-value>
+		<cell-style font-size="10" align="left" valign="middle"></cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="C2" row="2" col="3">
+		<simple-value><![CDATA[案卷题名：]]></simple-value>
+		<cell-style font-size="10" bold="true" align="right" valign="middle"></cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="D2" row="2" col="4" col-span="7">
+		<dataset-value dataset-name="卷内目录" aggregate="group" property="volumeTitle"></dataset-value>
+		<cell-style font-size="10" align="left" valign="middle"></cell-style>
+	</cell>
+
+	<cell expand="None" left-cell="K4" name="A3" row="3" col="1">
+		<simple-value><![CDATA[序号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="B3" row="3" col="2">
+		<simple-value><![CDATA[卷内序号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="C3" row="3" col="3">
+		<simple-value><![CDATA[文号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="D3" row="3" col="4">
+		<simple-value><![CDATA[责任者]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="E3" row="3" col="5">
+		<simple-value><![CDATA[题名]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="F3" row="3" col="6">
+		<simple-value><![CDATA[日期]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="G3" row="3" col="7">
+		<simple-value><![CDATA[页号]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="H3" row="3" col="8">
+		<simple-value><![CDATA[密级]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="I3" row="3" col="9">
+		<simple-value><![CDATA[保密期限]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="None" left-cell="K4" name="J3" row="3" col="10">
+		<simple-value><![CDATA[备注]]></simple-value>
+		<cell-style font-size="10" bold="true" align="center" valign="middle" bgcolor="232,236,242">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="Down" name="A4" row="4" left-cell="K4" col="1">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="serialNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+		<condition-property-item name="案卷分组分页" type="normal">
+			<condition property="_archiveGroupEnd" op="==">
+				<value>true</value>
+			</condition>
+			<paging position="after" line="0"/>
+		</condition-property-item>
+	</cell>
+	<cell expand="Down" name="B4" row="4" left-cell="A4" col="2">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="inVolumeNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="C4" row="4" left-cell="A4" col="3">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="docNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="D4" row="4" left-cell="A4" col="4">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="responsible"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="E4" row="4" left-cell="A4" col="5">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="title"></dataset-value>
+		<cell-style font-size="10" align="left" valign="middle" wrap-compute="true">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="F4" row="4" left-cell="A4" col="6">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="date"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="G4" row="4" left-cell="A4" col="7">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="pageNo"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="H4" row="4" left-cell="A4" col="8">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="secrecyLevel"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="I4" row="4" left-cell="A4" col="9">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="secrecyPeriod"></dataset-value>
+		<cell-style font-size="10" align="center" valign="middle">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+	<cell expand="Down" name="J4" row="4" left-cell="A4" col="10">
+		<dataset-value dataset-name="卷内目录" aggregate="select" property="remark"></dataset-value>
+		<cell-style font-size="10" align="left" valign="middle" wrap-compute="true">
+			<left-border width="1" style="solid" color="0,0,0"/><right-border width="1" style="solid" color="0,0,0"/><top-border width="1" style="solid" color="0,0,0"/><bottom-border width="1" style="solid" color="0,0,0"/>
+		</cell-style>
+	</cell>
+
+	<cell expand="Down" left-cell="root" top-cell="root" name="K4" row="4" col="11">
+		<dataset-value dataset-name="卷内目录" aggregate="group" property="volumeNo"></dataset-value>
+		<condition-property-item name="隐藏分组值" type="normal" new-value="&#160;">
+			<condition type="expression" op="==">
+				<left>1</left>
+				<right>1</right>
+			</condition>
+		</condition-property-item>
+	</cell>
+
+	<row row-number="1" height="36"/>
+	<row row-number="2" height="28"/>
+	<row row-number="3" height="28"/>
+	<row row-number="4" height="26"/>
+
+	<column col-number="1" width="35"/>
+	<column col-number="2" width="60"/>
+	<column col-number="3" width="70"/>
+	<column col-number="4" width="80"/>
+	<column col-number="5" width="150"/>
+	<column col-number="6" width="65"/>
+	<column col-number="7" width="45"/>
+	<column col-number="8" width="55"/>
+	<column col-number="9" width="55"/>
+	<column col-number="10" width="70"/>
+	<column col-number="11" width="0" hide="true"/>
+
+	<paper type="A4" orientation="landscape" left-margin="30" right-margin="30" top-margin="30" bottom-margin="30" paging-mode="fitpage"></paper>
+
+	<datasource name="档案接口" type="api" url="/api/weixuan/archive/volumeCatalog?volumeNo=${volumeNo}&amp;volumeTitle=${volumeTitle}" method="GET" content-type="application/json">
+		<dataset name="卷内目录" method="GET" content-type="application/json">
+			<field name="volumeNo" label="案卷号"/>
+			<field name="volumeTitle" label="案卷题名"/>
+			<field name="serialNo" label="序号"/>
+			<field name="inVolumeNo" label="卷内序号"/>
+			<field name="docNo" label="文号"/>
+			<field name="responsible" label="责任者"/>
+			<field name="title" label="题名"/>
+			<field name="date" label="日期"/>
+			<field name="pageNo" label="页号"/>
+			<field name="secrecyLevel" label="密级"/>
+			<field name="secrecyPeriod" label="保密期限"/>
+			<field name="remark" label="备注"/>
+		</dataset>
+	</datasource>
+
+	<search-form form-position="up">
+		<input-text label="案卷号" label-position="left" bind-parameter="volumeNo"></input-text>
+		<input-text label="案卷题名" label-position="left" bind-parameter="volumeTitle"></input-text>
+		<button-submit label="查询"></button-submit>
+		<button-reset label="重置" style=""></button-reset>
+	</search-form>
+</weixuan>

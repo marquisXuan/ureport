@@ -46,6 +46,27 @@ public class DbStoreService {
         return jdbc.queryForList("SELECT name FROM weixuan_report_def ORDER BY update_time DESC", String.class);
     }
 
+    /**
+     * 报表列表（带所属分类）。左连接分类表，未归类的报表 categoryId/categoryName 为 null。
+     * 返回键：name / categoryId / categoryName / reportType / updateTime
+     */
+    public List<Map<String, Object>> listReportFiles() {
+        String sql = "SELECT d.name, d.category_id, d.report_type, d.update_time, c.name AS category_name "
+                + "FROM weixuan_report_def d LEFT JOIN weixuan_report_category c ON d.category_id = c.id "
+                + "ORDER BY d.update_time DESC";
+        return jdbc.query(sql, new org.springframework.jdbc.core.RowMapper<Map<String, Object>>() {
+            public Map<String, Object> mapRow(ResultSet rs, int rowNum) throws java.sql.SQLException {
+                Map<String, Object> m = new java.util.LinkedHashMap<String, Object>();
+                m.put("name", rs.getString("name"));
+                m.put("categoryId", rs.getString("category_id"));
+                m.put("categoryName", rs.getString("category_name"));
+                m.put("reportType", rs.getString("report_type"));
+                m.put("updateTime", rs.getString("update_time"));
+                return m;
+            }
+        });
+    }
+
     public String loadReport(String name) {
         List<String> list = jdbc.query("SELECT content FROM weixuan_report_def WHERE name = ?",
                 new org.springframework.jdbc.core.RowMapper<String>() {

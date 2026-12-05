@@ -101,6 +101,7 @@ export const api = {
   adminCategories: () => http.get('/admin/categories'),
   saveCategory: (item) => http.post('/admin/category/save', item),
   deleteCategory: (id) => http.post('/admin/category/delete', form({ id })),
+  setReportCategory: (report, categoryId) => http.post('/admin/report/category', form({ report, categoryId })),
 
   adminTags: (report) => http.get('/admin/tags', { params: { report } }),
   addTag: (report, tag) => http.post('/admin/tag/add', form({ report, tag })),

@@ -110,8 +110,8 @@ onMounted(async () => {
       // 优先使用传入的友好名称，否则用文件名（去掉扩展名）
       const fileNameOnly = (file.split('/').pop() || file).replace(/\.weixuan\.xml$/i, '')
       reportTitle.value = q.name || fileNameOnly
-      // 从模板进入时，清掉文件名，强制用户另存为，避免覆盖模板
-      if (q.fromTemplate === '1') store.fileName = ''
+      // 内置 classpath 模板保留原文件名，开发时可直接保存覆盖；其他预置模板仍需另存为
+      if (q.fromTemplate === '1' && !file.startsWith('classpath:')) store.fileName = ''
     } catch (e) { notify('加载报表失败: ' + e.message) }
   } else {
     store.newReport()
@@ -146,18 +146,18 @@ function buildXml() {
   return tableToXml(store.report, store.merges, store.rowBands)
 }
 async function save() {
-  if (!store.fileName || store.fileName.startsWith('classpath:')) {
-    // 内置报表（classpath:）是只读模板，后端 saveReport 为空实现，必须另存为才能保存
-    if (store.fileName?.startsWith('classpath:')) {
-      notify('内置报表为只读模板，请另存为后再保存')
-    }
+  if (!store.fileName) {
     dialog.value = 'saveAs'
     return
   }
   try {
     await store.save(store.fileName, buildXml())
     notify('✓ 保存成功')
-  } catch (e) { notify('保存失败: ' + (e.response?.data?.message || e.message)) }
+  } catch (e) {
+    notify('保存失败: ' + (e.response?.data?.message || e.message))
+    // 生产环境的内置模板可能打包在只读 jar 中，保存失败时仍可另存为
+    if (store.fileName.startsWith('classpath:')) dialog.value = 'saveAs'
+  }
 }
 async function saveAs(file) {
   try {

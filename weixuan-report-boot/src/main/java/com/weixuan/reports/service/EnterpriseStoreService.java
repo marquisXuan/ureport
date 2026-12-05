@@ -324,6 +324,15 @@ public class EnterpriseStoreService {
         jdbc.update("UPDATE weixuan_report_def SET category_id=NULL WHERE category_id=?", id);
         jdbc.update("DELETE FROM weixuan_report_category WHERE id=?", id);
     }
+
+    /** 给报表归类；categoryId 为空表示取消分类。reportName 兼容 db: 前缀 */
+    public void setReportCategory(String reportName, String categoryId) {
+        if (reportName == null || reportName.trim().length() == 0) return;
+        String name = reportName.startsWith("db:") ? reportName.substring(3) : reportName;
+        String id = (categoryId == null || categoryId.trim().isEmpty()) ? null : categoryId.trim();
+        jdbc.update("UPDATE weixuan_report_def SET category_id=? WHERE name=?", id, name);
+        log("report", name, "category", "设置分类", "system");
+    }
     private static final RowMapper<Map<String, Object>> CAT_MAP = new RowMapper<Map<String, Object>>() {
         public Map<String, Object> mapRow(ResultSet rs, int i) throws SQLException {
             Map<String, Object> m = new java.util.LinkedHashMap<String, Object>();

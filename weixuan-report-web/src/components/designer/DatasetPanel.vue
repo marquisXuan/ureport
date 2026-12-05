@@ -35,7 +35,7 @@
                  :class="{ 'dp-field-branch': row.isBranch }"
                  :style="{ paddingLeft: (6 + row.depth * 14) + 'px' }"
                  :draggable="!!row.field"
-                 :title="row.field ? '拖到单元格：' + row.label : row.path"
+                 :title="row.field ? '拖到单元格：' + row.label + '（' + row.field.name + '）' : row.path"
                  @click="row.isBranch && toggleFieldNode(row, d)"
                  @dragstart="row.field && onFieldDragStart($event, d, row.field)">
               <span v-if="row.isBranch" class="dp-field-arrow">{{ row.expanded ? '▾' : '▸' }}</span>
@@ -68,7 +68,7 @@
                  :class="{ 'dp-field-branch': row.isBranch }"
                  :style="{ paddingLeft: (6 + row.depth * 14) + 'px' }"
                  :draggable="!!row.field"
-                 :title="row.field ? '拖到单元格：' + row.label : row.path"
+                 :title="row.field ? '拖到单元格：' + row.label + '（' + row.field.name + '）' : row.path"
                  @click="row.isBranch && toggleFieldNode(row, d)"
                  @dragstart="row.field && onFieldDragStart($event, d, row.field)">
               <span v-if="row.isBranch" class="dp-field-arrow">{{ row.expanded ? '▾' : '▸' }}</span>
@@ -226,21 +226,21 @@
             <!-- 可编辑下拉预设 -->
             <datalist id="fmt-string"><option value=""></option></datalist>
             <datalist id="fmt-number">
-              <option value="#,##0.00"><label>千分位保留2位</label></option>
-              <option value="#,##0"><label>千分位整数</label></option>
-              <option value="0.00"><label>保留2位小数</label></option>
-              <option value="0"><label>整数</label></option>
-              <option value="0.0%"><label>百分比(1位)</label></option>
-              <option value="0.00%"><label>百分比(2位)</label></option>
-              <option value="¥#,##0.00"><label>人民币金额</label></option>
+              <option value="#,##0.00" label="千分位保留2位"></option>
+              <option value="#,##0" label="千分位整数"></option>
+              <option value="0.00" label="保留2位小数"></option>
+              <option value="0" label="整数"></option>
+              <option value="0.0%" label="百分比(1位)"></option>
+              <option value="0.00%" label="百分比(2位)"></option>
+              <option value="¥#,##0.00" label="人民币金额"></option>
             </datalist>
             <datalist id="fmt-date">
-              <option value="yyyy-MM-dd"><label>年-月-日</label></option>
-              <option value="yyyy-MM-dd HH:mm:ss"><label>完整日期时间</label></option>
-              <option value="yyyy/MM/dd"><label>年/月/日</label></option>
-              <option value="yyyy年MM月dd日"><label>中文日期</label></option>
-              <option value="HH:mm:ss"><label>时分秒</label></option>
-              <option value="yyyy-MM"><label>年-月</label></option>
+              <option value="yyyy-MM-dd" label="年-月-日"></option>
+              <option value="yyyy-MM-dd HH:mm:ss" label="完整日期时间"></option>
+              <option value="yyyy/MM/dd" label="年/月/日"></option>
+              <option value="yyyy年MM月dd日" label="中文日期"></option>
+              <option value="HH:mm:ss" label="时分秒"></option>
+              <option value="yyyy-MM" label="年-月"></option>
             </datalist>
           </div>
           <div v-if="parseError" class="de-error">{{ parseError }}</div>
@@ -338,7 +338,7 @@ const globalDatasets = computed(() => {
 })
 
 function fieldLabel(f) {
-  return f.label ? f.label + '（' + f.name + '）' : f.name
+  return f.label || f.name
 }
 // 数据集默认展开；点箭头折叠
 function isExpanded(d) { return !collapsedKeys.value.has(d.key) }
