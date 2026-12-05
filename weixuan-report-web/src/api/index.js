@@ -72,6 +72,11 @@ export const api = {
   drivers: () => http.get('/meta/drivers'),
   driverDir: () => http.get('/meta/driverDir'),
 
+  // 数据库类型元数据（快捷生成 JDBC URL）/ 宿主项目默认数据源
+  // 旧后端没有这两个接口时前端有兜底，不影响使用
+  dbTypes: () => http.get('/meta/dbTypes'),
+  defaultDatasource: () => http.get('/meta/defaultDatasource'),
+
   // ============ 企业级管理（版本 / 日志 / 用户 / 角色 / 分类 / 标签）============
   adminSchema: () => http.get('/admin/schema'),
   adminVersions: (report) => http.get('/admin/versions', { params: { report } }),

@@ -116,11 +116,26 @@ public class MetaController {
         return datasourceService.loadBuildinDatasources();
     }
 
-    // ==================== JDBC 驱动目录 ====================
-    /** 列出可用驱动类（内置 + 从驱动目录 jar 扫描） */
+    // ==================== JDBC 驱动 / 数据库类型 ====================
+    /** 旧接口：列出可用驱动类（内置 + 从驱动目录 jar 扫描） */
     @GetMapping("/drivers")
     public List<Map<String, String>> drivers() {
         return driverService.listDrivers();
+    }
+
+    /**
+     * 数据库类型元数据：驱动类、默认端口、URL 模板、驱动是否就绪。
+     * 前端据此按 IP / 端口 / 库名快捷生成 JDBC URL，并只在驱动确实缺失时提示放 jar。
+     */
+    @GetMapping("/dbTypes")
+    public List<Map<String, Object>> dbTypes() {
+        return driverService.listDbTypes();
+    }
+
+    /** 宿主项目主数据源信息（不含密码）：存在时前端提供「项目默认数据源」选项 */
+    @GetMapping("/defaultDatasource")
+    public Map<String, Object> defaultDatasource() {
+        return datasourceService.defaultDatasourceInfo();
     }
 
     /** 驱动目录绝对路径 */
@@ -241,6 +256,9 @@ public class MetaController {
         p.setParameters(str(body.get("parameters")));
         Object custom = body.get("customDriver");
         p.setCustomDriver(custom instanceof Boolean ? (Boolean) custom : "true".equalsIgnoreCase(str(custom)));
+        Object useDefault = body.get("useDefault");
+        p.setUseDefault(useDefault instanceof Boolean ? (Boolean) useDefault
+                : "true".equalsIgnoreCase(str(useDefault)));
         return p;
     }
 

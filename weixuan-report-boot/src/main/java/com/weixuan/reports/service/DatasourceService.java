@@ -4,7 +4,6 @@ import java.beans.PropertyDescriptor;
 import java.lang.reflect.Method;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -12,6 +11,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -22,6 +22,7 @@ import javax.sql.DataSource;
 import org.apache.commons.beanutils.PropertyUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.codehaus.jackson.map.ObjectMapper;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataAccessException;
@@ -38,6 +39,7 @@ import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.jdbc.support.JdbcUtils;
 import org.springframework.stereotype.Service;
 
+import com.weixuan.report.autoconfigure.HostDefaultDatasource;
 import com.weixuan.reports.Utils;
 import com.weixuan.reports.service.dto.ConnectionParam;
 import com.weixuan.reports.service.dto.DataResult;
@@ -63,6 +65,9 @@ public class DatasourceService {
     private ApplicationContext applicationContext;
     @Autowired
     private DriverService driverService;
+    /** 宿主项目主 DataSource（含 dynamic-datasource 的 primary），用于「项目默认数据源」 */
+    @Autowired
+    private ObjectProvider<DataSource> hostDataSources;
 
     /** 内置数据源名称列表 */
     public List<String> loadBuildinDatasources() {
@@ -210,20 +215,15 @@ public class DatasourceService {
         }
     }
 
-    /** 测试连接 */
+    /** 测试连接（与取数共用同一套连接逻辑） */
     public Map<String, Object> testConnection(ConnectionParam param) {
         Connection conn = null;
         Map<String, Object> result = new HashMap<String, Object>();
         try {
-            if (param.isCustomDriver()) {
-                conn = driverService.getConnection(param.getDriver(), param.getUrl(), param.getUsername(), param.getPassword());
-            } else {
-                Class.forName(param.getDriver());
-                conn = DriverManager.getConnection(param.getUrl(), param.getUsername(), param.getPassword());
-            }
+            conn = buildConnection(param);
             result.put("result", true);
         } catch (Exception e) {
-            result.put("error", e.toString());
+            result.put("error", e.getMessage() == null ? e.toString() : e.getMessage());
             result.put("result", false);
         } finally {
             if (conn != null) {
@@ -233,21 +233,67 @@ public class DatasourceService {
         return result;
     }
 
+    /**
+     * 宿主项目默认数据源信息（不含密码），供前端展示与「项目默认数据源」选项使用。
+     * 报表作为依赖被引用时，宿主必然已配置主数据源，页面据此不再提示放驱动 jar。
+     */
+    public Map<String, Object> defaultDatasourceInfo() {
+        Map<String, Object> m = new LinkedHashMap<String, Object>();
+        m.put("name", HostDefaultDatasource.NAME);
+        DataSource ds = null;
+        try {
+            ds = hostDataSources == null ? null : hostDataSources.getIfAvailable();
+        } catch (Exception ignore) { }
+        m.put("available", ds != null);
+        if (ds == null) return m;
+        Connection conn = null;
+        try {
+            conn = ds.getConnection();
+            DatabaseMetaData md = conn.getMetaData();
+            m.put("url", md.getURL());
+            m.put("username", md.getUserName());
+            m.put("product", md.getDatabaseProductName());
+            m.put("driverName", md.getDriverName());
+        } catch (Exception e) {
+            m.put("error", e.getMessage() == null ? e.toString() : e.getMessage());
+        } finally {
+            if (conn != null) { try { conn.close(); } catch (Exception ignore) { } }
+        }
+        return m;
+    }
+
     // ==================== 私有方法 ====================
 
     private Connection buildConnection(ConnectionParam param) throws Exception {
         if ("jdbc".equals(param.getType())) {
-            if (param.isCustomDriver()) {
-                return driverService.getConnection(param.getDriver(), param.getUrl(), param.getUsername(), param.getPassword());
+            // 项目默认数据源：不带 URL 与驱动类，直接复用宿主主 DataSource
+            if (param.isUseDefault()
+                    || (StringUtils.isBlank(param.getUrl()) && StringUtils.isBlank(param.getDriver()))) {
+                return hostConnection();
             }
-            Class.forName(param.getDriver());
-            return DriverManager.getConnection(param.getUrl(), param.getUsername(), param.getPassword());
+            // 驱动优先取 classpath（项目自带），缺失时才回退 drivers 目录
+            return driverService.getConnection(param.getDriver(), param.getUrl(),
+                    param.getUsername(), param.getPassword());
         }
         Connection conn = Utils.getBuildinConnection(param.getName());
+        // Utils 收集 BuildinDatasource 的时机可能早于自动配置，这里补一次兜底
+        if (conn == null && HostDefaultDatasource.NAME.equals(param.getName())) {
+            conn = hostConnection();
+        }
         if (conn == null) {
             throw new IllegalStateException("Buildin datasource [" + param.getName() + "] not exist.");
         }
         return conn;
+    }
+
+    /** 取宿主项目主 DataSource 的连接 */
+    private Connection hostConnection() throws Exception {
+        DataSource ds = hostDataSources == null ? null : hostDataSources.getIfAvailable();
+        if (ds == null) {
+            throw new IllegalStateException(
+                    "未找到宿主项目主 DataSource，请配置 spring.datasource.*，或改用 JDBC 数据源手动填写连接信息");
+        }
+        return ds.getConnection();
     }
 
     private PreparedStatementCreator getPreparedStatementCreator(String sql, SqlParameterSource source) {

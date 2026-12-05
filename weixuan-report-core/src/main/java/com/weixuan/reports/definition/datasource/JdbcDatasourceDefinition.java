@@ -21,6 +21,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import com.weixuan.reports.build.Dataset;
 import com.weixuan.reports.definition.dataset.DatasetDefinition;
@@ -32,6 +33,17 @@ import com.weixuan.reports.exception.ReportComputeException;
  * @since 2016年12月27日
  */
 public class JdbcDatasourceDefinition implements DatasourceDefinition {
+	/**
+	 * 「项目默认数据源」兜底：当报表定义里的 JDBC 数据源没有 url / driver 时
+	 * （例如报表模块被其它工程引用，复用宿主主 DataSource），由外部注册的
+	 * 提供者给出连接。core 不依赖 Spring，由 boot 自动配置注入。
+	 */
+	private static volatile Supplier<Connection> defaultConnectionProvider;
+
+	public static void setDefaultConnectionProvider(Supplier<Connection> provider) {
+		defaultConnectionProvider = provider;
+	}
+
 	private String name;
 	private String driver;
 	private String url;
@@ -64,6 +76,18 @@ public class JdbcDatasourceDefinition implements DatasourceDefinition {
 	
 	private Connection getConnection() {
 		try {
+			// 未配置连接串：复用宿主项目的主 DataSource（项目默认数据源）
+			if (url == null || url.trim().length() == 0) {
+				Supplier<Connection> provider = defaultConnectionProvider;
+				if (provider == null) {
+					throw new IllegalStateException("数据源 [" + name + "] 未配置 JDBC URL，且未注册项目默认数据源");
+				}
+				Connection conn = provider.get();
+				if (conn == null) {
+					throw new IllegalStateException("项目默认数据源未提供有效连接");
+				}
+				return conn;
+			}
 			Class.forName(driver);
 			Connection conn=DriverManager.getConnection(url, username, password);
 			return conn;

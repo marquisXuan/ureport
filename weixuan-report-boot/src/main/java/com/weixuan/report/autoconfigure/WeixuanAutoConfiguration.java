@@ -1,6 +1,11 @@
 package com.weixuan.report.autoconfigure;
 
+import java.sql.SQLException;
+import java.util.Collection;
+
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -10,7 +15,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
 
+import com.weixuan.reports.Utils;
 import com.weixuan.reports.config.JacksonConfig;
+import com.weixuan.reports.definition.datasource.BuildinDatasource;
+import com.weixuan.reports.definition.datasource.JdbcDatasourceDefinition;
 import com.weixuan.reports.config.StorageModeConfig;
 import com.weixuan.reports.config.WeixuanWebConfig;
 import com.weixuan.reports.provider.DatabaseReportProvider;
@@ -104,5 +112,58 @@ public class WeixuanAutoConfiguration {
             throw new IllegalStateException("未找到主 DataSource，请配置 spring.datasource.*");
         }
         return new JdbcTemplate(dataSource);
+    }
+
+    /**
+     * 「项目默认数据源」：复用宿主主 DataSource，不需要驱动 jar / URL / 账号密码。
+     * 以 BuildinDatasource Bean 的形式暴露，设计器与报表运行时按名称即可命中。
+     */
+    @Bean
+    public HostDefaultDatasource weixuanHostDefaultDatasource(ObjectProvider<DataSource> dataSources) {
+        return new HostDefaultDatasource(dataSources);
+    }
+
+    /**
+     * Utils 只在 setApplicationContext 时收集一次 BuildinDatasource Bean，
+     * 这里补一次注册（按名称去重），避免收集时机早于本配置类时漏掉默认数据源。
+     */
+    @Bean
+    public InitializingBean weixuanHostDatasourceRegistrar(ApplicationContext applicationContext) {
+        return () -> {
+            try {
+                Collection<BuildinDatasource> all = Utils.getBuildinDatasources();
+                if (all == null) {
+                    applicationContext.getBean(Utils.class);
+                    all = Utils.getBuildinDatasources();
+                }
+                if (all == null) return;
+                for (BuildinDatasource exists : all) {
+                    if (HostDefaultDatasource.NAME.equals(exists.name())) return;
+                }
+                all.add(applicationContext.getBean(HostDefaultDatasource.class));
+            } catch (Exception ignore) {
+                // 宿主自定义了 Utils 收集逻辑时忽略，设计器侧另有兜底
+            }
+        };
+    }
+
+    /**
+     * 报表运行时的「项目默认数据源」兜底：报表定义里 JDBC 数据源若没有写
+     * url / driver（私有数据集路径会生成这种定义），就用宿主主 DataSource 取连接，
+     * 避免再要求用户放驱动 jar 或补连接串。
+     */
+    @Bean
+    public InitializingBean weixuanDefaultJdbcConnectionProvider(ObjectProvider<DataSource> dataSources) {
+        return () -> JdbcDatasourceDefinition.setDefaultConnectionProvider(() -> {
+            DataSource ds = dataSources.getIfAvailable();
+            if (ds == null) {
+                throw new IllegalStateException("未找到宿主主 DataSource，请配置 spring.datasource.*");
+            }
+            try {
+                return ds.getConnection();
+            } catch (SQLException e) {
+                throw new IllegalStateException("获取项目默认数据源连接失败：" + e.getMessage(), e);
+            }
+        });
     }
 }

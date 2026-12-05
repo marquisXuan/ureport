@@ -212,8 +212,9 @@ function openEdit(d) {
 function onDsChange() {
   fieldResult.value = null
   const ds = datasources.value.find((x) => x.id === form.value.datasourceId)
+  // 项目默认数据源在元数据里存为 buildin，同样走 SQL 数据集
   if (ds?.type === 'api') form.value.type = 'api'
-  else if (ds?.type === 'jdbc' && form.value.type === 'api') form.value.type = 'sql'
+  else if (ds && form.value.type === 'api') form.value.type = 'sql'
 }
 
 function connectionParam() {

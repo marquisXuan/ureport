@@ -817,6 +817,42 @@ a { color: inherit; text-decoration: none; }
 .tag-green { background: #dcfce7 !important; color: #15803d !important; }
 .ellipsis-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ============ 数据源管理：项目默认数据源 / JDBC URL 快捷生成 ============ */
+.hint-link { display: inline-block; margin-left: 10px; color: var(--primary); font-size: 12px; text-decoration: none; }
+.hint-link:hover { text-decoration: underline; }
+.driver-help {
+  margin-top: 10px; padding: 10px 12px; background: #fff; border: 1px solid #dbeafe;
+  border-radius: 5px; font-size: 12px; line-height: 1.7;
+}
+.host-card { padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
+.host-card-title { font-size: 13px; font-weight: 600; color: #15803d; margin-bottom: 10px; }
+.host-kv { display: flex; gap: 12px; align-items: baseline; font-size: 12px; padding: 4px 0; }
+.host-kv > span:first-child { width: 68px; flex-shrink: 0; color: #64748b; }
+.host-kv code { font-family: "SF Mono", Menlo, Consolas, monospace; word-break: break-all; color: #1e40af; }
+.host-note { margin: 12px 0 0; font-size: 12px; color: #64748b; line-height: 1.7; }
+.quick-bar { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; flex-wrap: wrap; }
+.quick-label { font-size: 12px; color: #64748b; }
+.radio-chip {
+  display: inline-flex !important; align-items: center; gap: 6px; margin: 0 !important;
+  padding: 5px 12px; border: 1px solid var(--border); border-radius: 16px;
+  font-size: 12px; cursor: pointer; background: #fff; color: #475569;
+}
+.radio-chip input { width: auto !important; }
+.radio-chip.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+.url-preview { display: flex; gap: 8px; align-items: center; }
+.url-preview input { flex: 1; background: #f8fafc; }
+.url-preview .mini-btn { margin-top: 0; height: 32px; flex-shrink: 0; }
+.field-note { margin-top: 6px; font-size: 11px; color: #64748b; line-height: 1.6; }
+.field-note code { font-family: "SF Mono", Menlo, Consolas, monospace; color: #1e40af; }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 3px; font-size: 11px; }
+.badge.ok { background: #dcfce7; color: #15803d; }
+.driver-warn {
+  margin-top: 12px; padding: 10px 12px; background: #fffbeb; border: 1px solid #fde68a;
+  border-radius: 5px; font-size: 12px; color: #92400e; line-height: 1.7;
+}
+.driver-warn code { background: #fff; padding: 1px 4px; border-radius: 3px; color: #b45309; }
+.tag-purple { background: #f3e8ff !important; color: #7e22ce !important; }
+
 /* ============ 设计器 Excel Ribbon ============ */
 .ribbon { background: #fff; border-bottom: 1px solid #d5dce6; flex-shrink: 0; }
 .ribbon-tabs {
@@ -1230,6 +1266,7 @@ a { color: inherit; text-decoration: none; }
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
   padding: 9px 8px; border: 1px solid var(--border); border-radius: 6px;
   font-size: 13px; color: #475569; cursor: pointer; transition: .15s;
+  white-space: nowrap;
 }
 .type-radio-group label:hover { border-color: var(--primary-light); }
 .type-radio-group label.active { border-color: var(--primary); background: #eff6ff; color: var(--primary); font-weight: 600; }

@@ -2,7 +2,7 @@
   <div class="mgmt-page">
     <div class="page-heading">
       <h1>数据源管理</h1>
-      <p>配置报表使用的数据源：API 接口（默认）或 JDBC 数据库</p>
+      <p>配置报表使用的数据源：项目默认数据源、API 接口或 JDBC 数据库</p>
     </div>
 
     <div class="mgmt-body">
@@ -13,6 +13,7 @@
           </div>
           <select class="hp-select" v-model="filterType">
             <option value="">全部类型</option>
+            <option value="host">项目默认</option>
             <option value="api">API</option>
             <option value="jdbc">JDBC</option>
             <option value="buildin">内置</option>
@@ -30,13 +31,13 @@
             <tbody>
               <tr v-for="ds in filtered" :key="ds.id">
                 <td><b>{{ ds.name }}</b></td>
-                <td><span class="hp-type-tag" :class="typeClass(ds.type)">{{ typeLabel(ds.type) }}</span></td>
+                <td><span class="hp-type-tag" :class="typeClass(ds.type, ds)">{{ typeLabel(ds.type, ds) }}</span></td>
                 <td class="mono-cell ellipsis-cell" :title="endpoint(ds)">{{ endpoint(ds) }}</td>
                 <td>{{ datasetCount(ds.id) }} 个</td>
                 <td>{{ ds.updateTime || '—' }}</td>
                 <td class="hp-col-ops">
                   <button class="hp-link" @click="testConn(ds)">测试</button>
-                  <button class="hp-link" @click="viewTables(ds)" v-if="ds.type === 'jdbc'">表</button>
+                  <button class="hp-link" @click="viewTables(ds)" v-if="ds.type === 'jdbc' || ds.host">表</button>
                   <button class="hp-link" @click="openEdit(ds)">编辑</button>
                   <button class="hp-link danger" @click="remove(ds)">删除</button>
                 </td>
@@ -47,8 +48,22 @@
         </div>
       </div>
 
-      <div class="dir-hint">
-        <b>JDBC 驱动目录：</b><code>{{ driverDirPath }}</code> —— 把数据库驱动的 jar 放到此目录，重启后即可在驱动下拉中选择；也可直接填写驱动类名。
+      <!-- 驱动说明：默认只讲「项目默认数据源」，放 jar 的说明折叠且限定场景 -->
+      <div class="dir-hint" v-if="defaultDs.available">
+        <b>项目默认数据源：</b>已检测到当前项目主数据源 <code>{{ defaultDs.url || '…' }}</code>
+        （{{ defaultDs.product || '数据库' }}，用户 {{ defaultDs.username || '—' }}）。
+        新建数据源时直接选「项目默认数据源」即可，<b>无需放置驱动 jar</b>，也无需填写 URL 和账号密码。
+        <a class="hint-link" href="javascript:;" @click="showDriverHelp = !showDriverHelp">
+          {{ showDriverHelp ? '收起外接数据库说明 ▲' : '连接其它数据库的驱动说明 ▼' }}
+        </a>
+        <div v-if="showDriverHelp" class="driver-help">
+          只有连接<b>本项目以外</b>的数据库、且对应 JDBC 驱动未包含在项目依赖里时，才需要把驱动 jar 放到
+          <code>{{ driverDirPath }}</code> 并重启服务；项目自带的驱动（例如瀚高的 PostgreSQL 兼容驱动）不需要这一步。
+        </div>
+      </div>
+      <div class="dir-hint" v-else>
+        <b>外接数据库驱动：</b>若 JDBC 驱动不在项目依赖中，才需要把 jar 放到
+        <code>{{ driverDirPath }}</code> 后重启；项目自带的驱动无需此步骤。
       </div>
     </div>
 
@@ -60,20 +75,36 @@
           <div class="form-grid">
             <div class="prop-field">
               <label>数据源名称 <em>*</em></label>
-              <input v-model="form.name" placeholder="如：订单系统API" />
+              <input v-model="form.name" :disabled="form.type === 'host'" placeholder="如：订单系统API" />
+              <div v-if="form.type === 'host'" class="field-note">默认数据源使用固定名称，无需修改</div>
             </div>
             <div class="prop-field">
               <label>类型</label>
-              <select v-model="form.type">
-                <option value="api">API 接口（默认）</option>
+              <select v-model="form.type" @change="onTypeChange">
+                <option value="host">项目默认数据源（推荐，无需驱动）</option>
+                <option value="api">API 接口</option>
                 <option value="jdbc">JDBC 数据库</option>
                 <option value="buildin">内置数据源</option>
               </select>
             </div>
           </div>
 
+          <!-- ============ 项目默认数据源 ============ -->
+          <template v-if="form.type === 'host'">
+            <div class="sub-title">项目默认数据源</div>
+            <div class="host-card">
+              <div class="host-card-title">✓ 复用当前项目已配置的主数据源，无需任何连接配置</div>
+              <div class="host-kv"><span>连接地址</span><code>{{ defaultDs.url || '—' }}</code></div>
+              <div class="host-kv"><span>数据库</span><span>{{ defaultDs.product || '—' }} <span v-if="defaultDs.driverName" class="muted">（{{ defaultDs.driverName }}）</span></span></div>
+              <div class="host-kv"><span>用户</span><span>{{ defaultDs.username || '—' }}</span></div>
+              <p class="host-note">驱动由项目依赖提供，取数直接使用项目连接池；切换部署环境时连接信息随项目配置自动生效。</p>
+              <div v-if="!defaultDs.available" class="driver-warn">未检测到项目主数据源，请确认宿主工程已配置 spring.datasource.*。</div>
+              <div v-else-if="defaultDs.error" class="driver-warn">读取连接信息失败：{{ defaultDs.error }}（仍可保存，取数时会再次尝试）</div>
+            </div>
+          </template>
+
           <!-- ============ API 配置 ============ -->
-          <template v-if="form.type === 'api'">
+          <template v-else-if="form.type === 'api'">
             <div class="sub-title">API 配置</div>
             <div class="form-grid">
               <div class="prop-field span-2">
@@ -134,33 +165,103 @@
           <!-- ============ JDBC 配置 ============ -->
           <template v-else-if="form.type === 'jdbc'">
             <div class="sub-title">JDBC 配置</div>
-            <div class="form-grid">
-              <div class="prop-field span-2">
-                <label>驱动类</label>
-                <select v-model="form.driver" @change="onDriverSelect">
-                  <option value="">-- 选择或手动填写 --</option>
-                  <option v-for="d in drivers" :key="d.clazz" :value="d.clazz">
-                    {{ d.label }} ({{ d.clazz }}){{ d.available === 'true' ? '' : ' · 需放入驱动目录' }}
-                  </option>
-                </select>
-                <input v-model="form.driver" class="code-input" style="margin-top:6px" placeholder="或直接输入驱动类名，如 com.mysql.cj.jdbc.Driver" />
-              </div>
-              <div class="prop-field span-2">
-                <label>JDBC URL <em>*</em></label>
-                <input v-model="form.url" class="code-input" placeholder="jdbc:mysql://host:3306/db" />
-              </div>
-              <div class="prop-field">
-                <label>用户名</label>
-                <input v-model="form.username" />
-              </div>
-              <div class="prop-field">
-                <label>密码</label>
-                <input v-model="form.password" type="password" />
-              </div>
-              <div class="prop-field span-2">
-                <label class="check-label"><input type="checkbox" v-model="form.customDriver" /> 从驱动目录加载驱动 jar（适用于未放进 classpath 的驱动）</label>
-              </div>
+            <div class="quick-bar">
+              <span class="quick-label">填写方式</span>
+              <label class="radio-chip" :class="{ active: urlMode === 'quick' }">
+                <input type="radio" value="quick" v-model="urlMode" /> 快捷生成（推荐）
+              </label>
+              <label class="radio-chip" :class="{ active: urlMode === 'manual' }">
+                <input type="radio" value="manual" v-model="urlMode" /> 手动填写完整 URL
+              </label>
             </div>
+
+            <!-- 快捷模式：只填 IP / 端口 / 库名，URL 与驱动自动带出 -->
+            <template v-if="urlMode === 'quick'">
+              <div class="form-grid">
+                <div class="prop-field span-2">
+                  <label>数据库类型 <span class="label-tip">选择后自动带出驱动类和默认端口</span></label>
+                  <select v-model="quick.dbType" @change="onDbTypeChange">
+                    <option value="">-- 请选择数据库类型 --</option>
+                    <option v-for="t in sortedDbTypes" :key="t.key" :value="t.key">
+                      {{ t.label }}{{ t.available ? ' · 驱动已就绪' : ' · 需外部驱动 jar' }}
+                    </option>
+                  </select>
+                </div>
+                <div class="prop-field">
+                  <label>主机 IP / 域名 <em>*</em></label>
+                  <input v-model="quick.host" @input="syncQuick" placeholder="如 192.168.1.88" />
+                </div>
+                <div class="prop-field">
+                  <label>端口</label>
+                  <input v-model="quick.port" @input="syncQuick" :placeholder="selectedDbType && selectedDbType.port ? String(selectedDbType.port) : '可留空'" />
+                </div>
+                <div class="prop-field span-2">
+                  <label>数据库名 <em>*</em> <span class="label-tip">Oracle 填 SID / 服务名，SQL Server 填库名</span></label>
+                  <input v-model="quick.database" @input="syncQuick" placeholder="如 archives" />
+                </div>
+                <div class="prop-field span-2">
+                  <label>额外连接参数（可选）<span class="label-tip">如 useSSL=false&amp;serverTimezone=Asia/Shanghai</span></label>
+                  <input v-model="quick.params" @input="syncQuick" class="code-input" placeholder="留空即可" />
+                </div>
+                <div class="prop-field span-2">
+                  <label>JDBC URL（自动生成）</label>
+                  <div class="url-preview">
+                    <input :value="generatedUrl" readonly class="code-input" placeholder="填好上方信息后自动生成" />
+                    <button class="mini-btn" type="button" @click="copyUrl" :disabled="!generatedUrl">复制</button>
+                  </div>
+                  <div class="field-note">
+                    驱动类：<code>{{ form.driver || '—' }}</code>
+                    <span v-if="selectedDbType && selectedDbType.builtIn" class="badge ok">项目已自带</span>
+                    <span v-else-if="selectedDbType && selectedDbType.available" class="badge ok">驱动目录已提供</span>
+                  </div>
+                </div>
+                <div class="prop-field">
+                  <label>用户名</label>
+                  <input v-model="form.username" />
+                </div>
+                <div class="prop-field">
+                  <label>密码</label>
+                  <input v-model="form.password" type="password" />
+                </div>
+              </div>
+
+              <!-- 只有驱动确实缺失时才提示放 jar -->
+              <div v-if="needExternalDriver" class="driver-warn">
+                未在项目依赖或驱动目录中找到 <b>{{ selectedDbType.label }}</b> 的驱动类
+                <code>{{ form.driver }}</code>。若连接的是本项目以外的数据库，请把对应 jar 放到
+                <code>{{ driverDirPath }}</code> 后重启服务；
+                也可以改选标注「驱动已就绪」的类型（瀚高建议使用 PostgreSQL 兼容驱动）。
+              </div>
+            </template>
+
+            <!-- 手动模式：完整 URL + 驱动类名 -->
+            <template v-else>
+              <div class="form-grid">
+                <div class="prop-field span-2">
+                  <label>驱动类名 <em>*</em></label>
+                  <select v-model="form.driver">
+                    <option value="">-- 选择已知驱动或手动填写 --</option>
+                    <option v-for="d in drivers" :key="d.clazz" :value="d.clazz">
+                      {{ d.label }} ({{ d.clazz }}){{ d.available === 'true' ? ' · 已就绪' : ' · 需外部 jar' }}
+                    </option>
+                  </select>
+                  <input v-model="form.driver" class="code-input" style="margin-top:6px" placeholder="或直接输入驱动类名，如 org.postgresql.Driver" />
+                </div>
+                <div class="prop-field span-2">
+                  <label>JDBC URL <em>*</em></label>
+                  <input v-model="form.url" class="code-input" placeholder="jdbc:postgresql://192.168.1.88:5866/archives" />
+                  <div class="field-note">不确定格式？切换到「快捷生成」，只填 IP、端口、数据库名即可。</div>
+                </div>
+                <div class="prop-field">
+                  <label>用户名</label>
+                  <input v-model="form.username" />
+                </div>
+                <div class="prop-field">
+                  <label>密码</label>
+                  <input v-model="form.password" type="password" />
+                </div>
+              </div>
+            </template>
           </template>
 
           <!-- ============ 内置配置 ============ -->
@@ -219,9 +320,28 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
+
+/** 与后端 HostDefaultDatasource.NAME 保持一致 */
+const HOST_DS_NAME = '项目默认数据源'
+
+/** 后端 /meta/dbTypes 不可用时的兜底元数据（保证独立运行也能快捷生成） */
+const FALLBACK_DB_TYPES = [
+  { key: 'mysql', label: 'MySQL', driver: 'com.mysql.cj.jdbc.Driver', port: 3306, urlTemplate: 'jdbc:mysql://{host}:{port}/{db}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai', available: true, builtIn: false },
+  { key: 'postgresql', label: 'PostgreSQL', driver: 'org.postgresql.Driver', port: 5432, urlTemplate: 'jdbc:postgresql://{host}:{port}/{db}', available: true, builtIn: false },
+  { key: 'highgo-pg', label: '瀚高 HighGo（PostgreSQL 兼容驱动，推荐）', driver: 'org.postgresql.Driver', port: 5866, urlTemplate: 'jdbc:postgresql://{host}:{port}/{db}', available: true, builtIn: false },
+  { key: 'highgo', label: '瀚高 HighGo（原厂驱动）', driver: 'com.highgo.jdbc.Driver', port: 5866, urlTemplate: 'jdbc:highgo://{host}:{port}/{db}', available: false, builtIn: false },
+  { key: 'dm', label: '达梦 DM', driver: 'dm.jdbc.driver.DmDriver', port: 5236, urlTemplate: 'jdbc:dm://{host}:{port}/{db}', available: false, builtIn: false },
+  { key: 'kingbase', label: '人大金仓 Kingbase', driver: 'com.kingbase8.Driver', port: 54321, urlTemplate: 'jdbc:kingbase8://{host}:{port}/{db}', available: false, builtIn: false },
+  { key: 'oracle', label: 'Oracle（SID）', driver: 'oracle.jdbc.OracleDriver', port: 1521, urlTemplate: 'jdbc:oracle:thin:@{host}:{port}:{db}', available: false, builtIn: false },
+  { key: 'oracle-service', label: 'Oracle（服务名）', driver: 'oracle.jdbc.OracleDriver', port: 1521, urlTemplate: 'jdbc:oracle:thin:@//{host}:{port}/{db}', available: false, builtIn: false },
+  { key: 'sqlserver', label: 'SQL Server', driver: 'com.microsoft.sqlserver.jdbc.SQLServerDriver', port: 1433, urlTemplate: 'jdbc:sqlserver://{host}:{port};DatabaseName={db}', available: false, builtIn: false },
+  { key: 'h2', label: 'H2（TCP）', driver: 'org.h2.Driver', port: 9092, urlTemplate: 'jdbc:h2:tcp://{host}:{port}/~/{db}', available: false, builtIn: false },
+  { key: 'sqlite', label: 'SQLite', driver: 'org.sqlite.JDBC', port: 0, urlTemplate: 'jdbc:sqlite:{db}', available: false, builtIn: false },
+  { key: 'custom', label: '自定义（手动填写驱动与 URL）', driver: '', port: 0, urlTemplate: '', available: true, builtIn: false }
+]
 
 const router = useRouter()
 const list = ref([])
@@ -242,19 +362,100 @@ const tablesError = ref('')
 const buildinNames = ref([])
 const drivers = ref([])
 const driverDirPath = ref('')
+const dbTypes = ref(FALLBACK_DB_TYPES.slice())
+const defaultDs = ref({ available: false })
+const showDriverHelp = ref(false)
+const urlMode = ref('quick')
+const quick = ref(blankQuick())
 const toast = ref('')
+
+function blankQuick() {
+  return { dbType: '', host: '', port: '', database: '', params: '' }
+}
 
 function blankForm() {
   return {
-    name: '', type: 'api', method: 'GET', url: '', contentType: 'application/json',
+    name: HOST_DS_NAME, type: 'host', method: 'GET', url: '', contentType: 'application/json',
     jsonPath: '', body: '', headers: [], urlParams: [],
-    driver: '', username: '', password: '', customDriver: true, bean: '', remark: ''
+    driver: '', username: '', password: '', customDriver: false, bean: '', remark: ''
   }
+}
+
+const selectedDbType = computed(() => dbTypes.value.find((t) => t.key === quick.value.dbType) || null)
+
+/** 已就绪的类型排前面，自定义永远放最后 */
+const sortedDbTypes = computed(() => {
+  const l = dbTypes.value.slice()
+  return l.sort((a, b) => {
+    if (a.key === 'custom') return 1
+    if (b.key === 'custom') return -1
+    if (a.available !== b.available) return a.available ? -1 : 1
+    return 0
+  })
+})
+
+const needExternalDriver = computed(() => {
+  const t = selectedDbType.value
+  return urlMode.value === 'quick' && !!t && t.key !== 'custom' && !t.available
+})
+
+/** 按模板拼出 JDBC URL */
+function buildUrl() {
+  const t = selectedDbType.value
+  if (!t || t.key === 'custom' || !t.urlTemplate) return form.value.url || ''
+  const host = (quick.value.host || '').trim() || 'localhost'
+  const port = (quick.value.port || '').trim() || (t.port ? String(t.port) : '')
+  const database = (quick.value.database || '').trim()
+  let url = t.urlTemplate
+    .replace(/\{host\}/g, host)
+    .replace(/\{port\}/g, port)
+    .replace(/\{db\}/g, database)
+  const extra = (quick.value.params || '').trim().replace(/^[?&;]+/, '')
+  if (extra) {
+    if (t.urlTemplate.indexOf(';') >= 0) url += ';' + extra
+    else url += (url.indexOf('?') >= 0 ? '&' : '?') + extra
+  }
+  return url
+}
+
+const generatedUrl = computed(() => buildUrl())
+
+function syncQuick() {
+  if (form.value.type === 'jdbc' && urlMode.value === 'quick') form.value.url = buildUrl()
+}
+
+/** 编辑已有数据源时，尽量把已有 URL 反解成快捷字段 */
+function parseJdbcUrl(url, driver) {
+  if (!url) return null
+  const u = String(url)
+  let m
+  m = u.match(/^jdbc:oracle:thin:@\/\/([^:/]+):(\d+)\/(.+)$/i)
+  if (m) return { dbType: 'oracle-service', host: m[1], port: m[2], database: m[3], params: '' }
+  m = u.match(/^jdbc:oracle:thin:@([^:/]+):(\d+):(.+)$/i)
+  if (m) return { dbType: 'oracle', host: m[1], port: m[2], database: m[3], params: '' }
+  m = u.match(/^jdbc:sqlserver:\/\/([^:;]+):(\d+);DatabaseName=([^;]+)(?:;(.+))?$/i)
+  if (m) return { dbType: 'sqlserver', host: m[1], port: m[2], database: m[3], params: m[4] || '' }
+  m = u.match(/^jdbc:([a-z0-9]+):\/\/([^:/]+):(\d+)\/([^?;]+)(?:[?;](.+))?$/i)
+  if (m) {
+    const scheme = m[1].toLowerCase()
+    const prefix = 'jdbc:' + scheme + '://'
+    let t = dbTypes.value.find((x) => x.key !== 'custom' && x.urlTemplate.toLowerCase().indexOf(prefix) === 0)
+    if (scheme === 'postgresql' && Number(m[3]) === 5866) {
+      t = dbTypes.value.find((x) => x.key === 'highgo-pg') || t
+    }
+    if (driver && t && t.driver !== driver) {
+      const byDriver = dbTypes.value.find((x) => x.driver === driver && x.urlTemplate.toLowerCase().indexOf(prefix) === 0)
+      if (byDriver) t = byDriver
+    }
+    if (t) return { dbType: t.key, host: m[2], port: m[3], database: m[4], params: m[5] || '' }
+  }
+  return null
 }
 
 const filtered = computed(() => {
   let l = list.value
-  if (filterType.value) l = l.filter((d) => d.type === filterType.value)
+  if (filterType.value === 'host') l = l.filter((d) => d.host)
+  else if (filterType.value) l = l.filter((d) => d.type === filterType.value && !d.host)
   if (keyword.value.trim()) {
     const q = keyword.value.trim().toLowerCase()
     l = l.filter((d) => (d.name || '').toLowerCase().includes(q))
@@ -262,23 +463,20 @@ const filtered = computed(() => {
   return l
 })
 
-function typeLabel(t) { return { api: 'API', jdbc: 'JDBC', buildin: '内置', spring: 'Bean' }[t] || t || '—' }
-function typeClass(t) { return { api: 'tag-blue', jdbc: 'tag-green' }[t] || '' }
+function typeLabel(t, ds) {
+  if (ds && ds.host) return '默认数据源'
+  return { api: 'API', jdbc: 'JDBC', buildin: '内置', spring: 'Bean' }[t] || t || '—'
+}
+function typeClass(t, ds) {
+  if (ds && ds.host) return 'tag-purple'
+  return { api: 'tag-blue', jdbc: 'tag-green' }[t] || ''
+}
 function datasetCount(id) { return datasetCounts.value[id] || 0 }
 function endpoint(ds) {
+  if (ds.host) return defaultDs.value.url || '项目默认数据源（主库）'
   if (ds.type === 'api') return `${ds.method || 'GET'} ${ds.url || ''}`
   if (ds.type === 'jdbc') return ds.url || ''
   return ds.bean || ds.name || ''
-}
-
-function defaultDriver(url) {
-  const u = (url || '').toLowerCase()
-  if (u.startsWith('jdbc:mysql')) return 'com.mysql.cj.jdbc.Driver'
-  if (u.startsWith('jdbc:postgresql')) return 'org.postgresql.Driver'
-  if (u.startsWith('jdbc:oracle')) return 'oracle.jdbc.OracleDriver'
-  if (u.startsWith('jdbc:sqlserver')) return 'com.microsoft.sqlserver.jdbc.SQLServerDriver'
-  if (u.startsWith('jdbc:h2')) return 'org.h2.Driver'
-  return ''
 }
 
 async function loadAll() {
@@ -291,13 +489,62 @@ async function loadAll() {
   } catch (e) { notify('加载失败：' + (e.message || e)) }
 }
 
+function onTypeChange() {
+  if (form.value.type === 'host') form.value.name = HOST_DS_NAME
+  else if (form.value.name === HOST_DS_NAME) form.value.name = ''
+  testResult.value = null
+}
+
+function onDbTypeChange() {
+  const t = selectedDbType.value
+  if (!t) return
+  if (t.key === 'custom') { urlMode.value = 'manual'; return }
+  form.value.driver = t.driver
+  if (t.port) quick.value.port = String(t.port)
+  syncQuick()
+}
+
+function copyUrl() {
+  const text = generatedUrl.value
+  if (!text) return
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => notify('✓ 已复制 JDBC URL')).catch(() => notify('复制失败，请手动选择'))
+  } else {
+    notify('请手动复制上方 URL')
+  }
+}
+
+watch(urlMode, (mode) => {
+  if (mode !== 'quick' || quick.value.dbType || !form.value.url) return
+  const parsed = parseJdbcUrl(form.value.url, form.value.driver)
+  if (parsed) {
+    quick.value = parsed
+    const t = dbTypes.value.find((x) => x.key === parsed.dbType)
+    if (t) form.value.driver = t.driver
+  }
+  syncQuick()
+})
+
 function openEdit(ds) {
   const base = blankForm()
   editing.value = ds || null
+  urlMode.value = 'quick'
+  quick.value = blankQuick()
   if (ds) {
     form.value = { ...base, ...ds }
     form.value.headers = (ds.headers || []).map((h) => ({ ...h }))
     form.value.urlParams = (ds.urlParams || []).map((p) => ({ ...p }))
+    form.value.type = ds.host ? 'host' : (ds.type || 'api')
+    if (ds.host) form.value.name = HOST_DS_NAME
+    if (form.value.type === 'jdbc') {
+      if (ds.quickParts && ds.quickParts.dbType) {
+        quick.value = { ...blankQuick(), ...ds.quickParts }
+      } else {
+        const parsed = parseJdbcUrl(ds.url, ds.driver)
+        if (parsed) quick.value = parsed
+        else urlMode.value = 'manual'
+      }
+    }
   } else {
     form.value = base
   }
@@ -305,21 +552,14 @@ function openEdit(ds) {
   editDialog.value = true
 }
 
-function onDriverSelect() {
-  if (form.value.driver && !form.value.url) {
-    const d = drivers.value.find((x) => x.clazz === form.value.driver)
-    if (d?.label?.includes('MySQL')) form.value.url = 'jdbc:mysql://localhost:3306/'
-  }
-}
-
-/** 组装为后端需要的参数 */
+/** 组装为后端连接参数 */
 function toPayload(f) {
-  const payload = { ...f }
-  // headers 数组 → 对象
+  // 项目默认数据源：按内置数据源名称命中后端注册的宿主主 DataSource
+  if (f.type === 'host' || f.host) {
+    return { type: 'buildin', name: HOST_DS_NAME, useDefault: true, customDriver: false, sql: f.sql || '' }
+  }
   const headerObj = {}
   for (const h of (f.headers || [])) if (h.name?.trim()) headerObj[h.name.trim()] = h.value || ''
-  payload.headers = headerObj
-  // 运行时参数：urlParams 的默认值
   const params = {}
   for (const p of (f.urlParams || [])) if (p.name?.trim()) params[p.name.trim()] = p.value || ''
   if (f.type === 'api') {
@@ -332,17 +572,18 @@ function toPayload(f) {
     type: f.type === 'jdbc' ? 'jdbc' : 'buildin',
     driver: f.driver, url: f.url, username: f.username, password: f.password,
     name: f.type === 'buildin' ? f.name : (f.bean || f.name),
-    customDriver: !!f.customDriver
+    customDriver: false, useDefault: false
   }
 }
 
 async function testConn(ds) {
+  // 弹窗内快捷生成时，测试前先把最新 URL 同步到表单
+  if (ds === form.value && ds.type === 'jdbc' && urlMode.value === 'quick') syncQuick()
   testing.value = true
   testResult.value = null
   try {
     const payload = toPayload(ds)
-    const call = ds.type === 'api' ? api.apiTest(payload)
-      : (ds.type === 'jdbc' ? api.testDatasource(payload) : api.testDatasource(payload))
+    const call = ds.type === 'api' ? api.apiTest(payload) : api.testDatasource(payload)
     const resp = await call
     const data = typeof resp.data === 'string' ? JSON.parse(resp.data) : resp.data
     testResult.value = data
@@ -352,14 +593,43 @@ async function testConn(ds) {
 }
 
 async function save() {
-  if (!form.value.name?.trim()) { notify('请输入数据源名称'); return }
   const f = form.value
+  if (f.type === 'host') f.name = HOST_DS_NAME
+  else if (!f.name?.trim()) { notify('请输入数据源名称'); return }
   if (f.type === 'api' && !f.url?.trim()) { notify('请输入 API 地址'); return }
-  if (f.type === 'jdbc' && (!f.url?.trim() || !f.driver?.trim())) { notify('请输入 JDBC URL 和驱动类'); return }
+  if (f.type === 'jdbc') {
+    if (urlMode.value === 'quick') {
+      const t = selectedDbType.value
+      if (!t || t.key === 'custom') { notify('请选择数据库类型'); return }
+      if (!quick.value.host?.trim()) { notify('请填写主机 IP / 域名'); return }
+      if (!quick.value.database?.trim()) { notify('请填写数据库名'); return }
+      f.driver = t.driver
+      syncQuick()
+    }
+    if (!f.url?.trim() || !f.driver?.trim()) { notify('请填写 JDBC URL 和驱动类名'); return }
+  }
   saving.value = true
   try {
     const item = { ...f }
     item.updateTime = nowText()
+    item.customDriver = false
+    if (f.type === 'host') {
+      // 存成内置数据源 + 固定名称：数据集侧与报表运行时按名称命中宿主主 DataSource
+      item.type = 'buildin'
+      item.name = HOST_DS_NAME
+      item.host = true
+      item.driver = ''
+      item.url = ''
+      item.username = ''
+      item.password = ''
+      item.bean = ''
+      delete item.quickParts
+    } else {
+      // 通过「内置数据源」下拉选中同名默认数据源时，也标记为默认数据源
+      item.host = f.type === 'buildin' && f.name === HOST_DS_NAME
+      if (f.type === 'jdbc' && urlMode.value === 'quick') item.quickParts = { ...quick.value }
+      else delete item.quickParts
+    }
     await api.saveDatasource(item)
     editDialog.value = false
     notify('✓ 已保存数据源')
@@ -412,9 +682,17 @@ function notify(msg) {
 onMounted(async () => {
   await loadAll()
   try {
-    buildinNames.value = (await api.buildinNames()).data || []
-    drivers.value = (await api.drivers()).data || []
-    driverDirPath.value = (await api.driverDir()).data?.path || ''
-  } catch (e) { /* ignore */ }
+    const [b, d, dir] = await Promise.all([api.buildinNames(), api.drivers(), api.driverDir()])
+    buildinNames.value = b.data || []
+    drivers.value = d.data || []
+    driverDirPath.value = dir.data?.path || ''
+  } catch (e) { /* 旧后端可能没有这些接口，忽略 */ }
+  try {
+    const types = await api.dbTypes()
+    if (Array.isArray(types.data) && types.data.length) dbTypes.value = types.data
+  } catch (e) { /* 使用前端兜底元数据 */ }
+  try {
+    defaultDs.value = (await api.defaultDatasource()).data || { available: false }
+  } catch (e) { defaultDs.value = { available: false } }
 })
 </script>
