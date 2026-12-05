@@ -8,7 +8,7 @@
           </svg>
         </span>
         <input v-model="reportTitle" class="title-input" placeholder="未命名报表" title="报表名称" />
-        <span class="save-status" :class="{ dirty: store.dirty }">{{ store.dirty ? '● 未保存' : '✓ 已保存' }}</span>
+        <span v-if="store.dirty" class="save-status dirty">● 未保存</span>
       </div>
     </div>
 

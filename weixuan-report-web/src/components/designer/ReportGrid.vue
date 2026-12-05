@@ -1,5 +1,5 @@
 <template>
-  <div class="report-grid" ref="gridRef">
+  <div class="report-grid" ref="gridRef" tabindex="-1" @keydown.tab="onGridTab">
     <div class="grid-scroll">
       <table class="grid-table" :style="{ width: totalWidth + 'px' }">
         <thead>
@@ -60,6 +60,7 @@
                     v-model="editing.text"
                     class="cell-editor"
                     @keydown.enter.prevent="commitEdit"
+                    @keydown.tab.stop.prevent="onEditorTab($event)"
                     @keydown.esc.prevent="cancelEdit"
                     @blur="commitEdit"
                   />
@@ -215,6 +216,7 @@ let dragStart = null
 const onCellMouseDown = (e, r, c) => {
   if (e.button === 2) return
   e.preventDefault()
+  gridRef.value?.focus({ preventScroll: true })
   dragging = true
   dragStart = { r, c }
   if (e.shiftKey && store.selected) {
@@ -271,6 +273,39 @@ const commitEdit = () => {
   editing.value = null
 }
 const cancelEdit = () => { editing.value = null }
+
+// ============ Tab 键切换单元格 ============
+/** 按 Tab 顺序移动选中单元格（跳过被合并覆盖的格子，首尾循环） */
+const moveSelection = (offset) => {
+  if (!store.selected) { store.selectCell(0, 0); return }
+  const maxR = store.rowCount - 1
+  const maxC = store.colCount - 1
+  const total = (maxR + 1) * (maxC + 1)
+  let idx = store.selected.row * (maxC + 1) + store.selected.col
+  let r = store.selected.row
+  let c = store.selected.col
+  for (let i = 0; i < total; i++) {
+    idx = (idx + offset + total) % total
+    r = Math.floor(idx / (maxC + 1))
+    c = idx % (maxC + 1)
+    if (!isCovered(r, c)) break
+  }
+  store.selectCell(r, c)
+  nextTick(() => {
+    gridRef.value?.querySelector(`td[data-r="${r}"][data-c="${c}"]`)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+}
+const onEditorTab = (e) => {
+  const offset = e.shiftKey ? -1 : 1
+  commitEdit()
+  nextTick(() => moveSelection(offset))
+}
+const onGridTab = (e) => {
+  if (editing.value || !store.selected) return
+  e.preventDefault()
+  moveSelection(e.shiftKey ? -1 : 1)
+}
 
 // ============ 右键菜单 ============
 const contextMenu = ref({ show: false, x: 0, y: 0, type: 'cell', row: 0, col: 0 })

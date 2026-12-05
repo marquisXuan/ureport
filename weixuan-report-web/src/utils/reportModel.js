@@ -71,7 +71,7 @@ export function createPaper() {
 }
 
 /** 创建一个全新的空报表 */
-export function createEmptyReport(rowCount = 10, colCount = 6) {
+export function createEmptyReport(rowCount = 10, colCount = 11) {
   const rows = []
   const columns = []
   const cellsMap = {}

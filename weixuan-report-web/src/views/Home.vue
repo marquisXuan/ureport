@@ -148,6 +148,8 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
+import { createEmptyReport } from '../utils/reportModel'
+import { tableToXml } from '../utils/serializer'
 import VersionModal from '../components/designer/VersionModal.vue'
 import CategoryModal from '../components/designer/CategoryModal.vue'
 
@@ -170,13 +172,8 @@ const newNameInput = ref(null)
 const creating = ref(false)
 const fileInput = ref(null)
 
-const BLANK_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<weixuan xmlns="http://www.example.org/weixuan2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.example.org/weixuan2 http://www.example.org/weixuan2 ">
-\t<cell expand="None" name="A1" col="1" row="1"><simple-value><![CDATA[]]></simple-value><cell-style font-size="10" align="center" valign="middle"></cell-style></cell>
-\t<row row-number="1" height="18"/>
-\t<column col-number="1" width="80"/>
-\t<paper type="A4" orientation="portrait" paging-mode="fitpage"></paper>
-</weixuan>`
+// 新建报表的空白模板：与设计器默认一致（10 行 × 11 列 A~K）
+const BLANK_XML = tableToXml(createEmptyReport())
 
 const BUILTIN = {
   file: 'classpath:template/template.weixuan.xml',
