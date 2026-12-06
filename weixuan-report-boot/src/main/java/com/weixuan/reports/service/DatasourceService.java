@@ -139,6 +139,61 @@ public class DatasourceService {
         }
     }
 
+    /**
+     * 业务表列表。去掉系统库里的表，字典关联时用来选表名。
+     */
+    public List<Map<String, String>> listUserTables(ConnectionParam param) {
+        Connection conn = null;
+        ResultSet rs = null;
+        try {
+            conn = buildConnection(param);
+            DatabaseMetaData metaData = conn.getMetaData();
+            String url = metaData.getURL();
+            String schema = null;
+            if (url != null && url.toLowerCase().contains("oracle")) {
+                schema = metaData.getUserName();
+            }
+            List<Map<String, String>> tables = new ArrayList<Map<String, String>>();
+            java.util.Set<String> seen = new java.util.LinkedHashSet<String>();
+            rs = metaData.getTables(null, schema, "%", new String[] { "TABLE", "VIEW" });
+            while (rs.next()) {
+                String tableSchema = rs.getString("TABLE_SCHEM");
+                if (isSystemSchema(tableSchema)) {
+                    continue;
+                }
+                String name = rs.getString("TABLE_NAME");
+                if (name == null || name.trim().length() == 0 || !seen.add(name)) {
+                    continue;
+                }
+                Map<String, String> table = new HashMap<String, String>();
+                table.put("name", name);
+                table.put("type", rs.getString("TABLE_TYPE"));
+                tables.add(table);
+            }
+            return tables;
+        } catch (Exception e) {
+            throw new RuntimeException("Build tables failed: " + e.getMessage(), e);
+        } finally {
+            JdbcUtils.closeResultSet(rs);
+            JdbcUtils.closeConnection(conn);
+        }
+    }
+
+    private static boolean isSystemSchema(String schema) {
+        if (schema == null) {
+            return false;
+        }
+        String text = schema.trim().toLowerCase();
+        return "pg_catalog".equals(text)
+                || "information_schema".equals(text)
+                || "sys".equals(text)
+                || "mysql".equals(text)
+                || "performance_schema".equals(text)
+                || "syscat".equals(text)
+                || "sysibm".equals(text)
+                || text.startsWith("pg_toast");
+    }
+
     /** 根据 SQL 解析字段 */
     public List<Field> buildFields(ConnectionParam param) {
         Connection conn = null;

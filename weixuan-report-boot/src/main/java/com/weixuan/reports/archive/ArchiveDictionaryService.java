@@ -1,11 +1,17 @@
 package com.weixuan.reports.archive;
 
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.text.Collator;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -15,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.weixuan.reports.build.ReportDictionary;
+import com.weixuan.reports.definition.dataset.Field;
 import com.weixuan.reports.service.DatasourceService;
 import com.weixuan.reports.service.MetaStoreService;
 import com.weixuan.reports.service.dto.ConnectionParam;
@@ -48,6 +55,20 @@ public class ArchiveDictionaryService implements ReportDictionary {
     };
     private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final int DICT_QUERY_LIMIT = 5000;
+    private static final int BROWSE_ROW_LIMIT = 2000;
+    private static final int BROWSE_PICK_LIMIT = 300;
+    private static final String[] CODE_COLUMNS = {
+            "dict_value", "dictValue", "item_value", "item_code", "code", "value", "dict_code", "dictCode"
+    };
+    private static final String[] LABEL_COLUMNS = {
+            "dict_label", "dictLabel", "dict_name", "dictName", "item_name", "label", "name", "text", "title"
+    };
+    private static final String[] FILTER_COLUMNS = {
+            "dict_type", "dictType", "type_code", "typeCode"
+    };
+    private static final String[] PARENT_COLUMNS = { "parent_id", "parentId", "pid" };
+    private static final String[] ID_COLUMNS = { "dict_id", "dictId", "id", "id_" };
+    private static final String[] NODE_COLUMNS = { "node_type", "nodeType" };
 
     private final MetaStoreService metaStore;
     private final DatasourceService datasourceService;
@@ -106,6 +127,108 @@ public class ArchiveDictionaryService implements ReportDictionary {
             }
         }
         return clean;
+    }
+
+    /**
+     * 关联弹窗用。不传表名时只返回表名；传了表名再返回列，以及这张表里可以选的数据。
+     * 同一张表可以被多本字典关联，用选中的数据区分。
+     */
+    public Map<String, Object> browse(Map<String, Object> config) {
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        if (config == null) {
+            config = new LinkedHashMap<String, Object>();
+        }
+        String table = blankToNull(str(config.get("table")));
+        if (table == null) {
+            table = blankToNull(str(config.get("valueTable")));
+        }
+        if (table == null) {
+            body.put("tables", listTables(config));
+            return body;
+        }
+        table = identifier(table, "表名");
+        List<String> columns = listColumns(config, table);
+        body.put("table", table);
+        body.put("columns", columns);
+        boolean filterSet = truth(config.get("filterSet"));
+        String codeColumn = guessColumn(columns, str(config.get("codeColumn")), CODE_COLUMNS);
+        String labelColumn = guessColumn(columns, str(config.get("labelColumn")), LABEL_COLUMNS);
+        if (codeColumn != null && codeColumn.equalsIgnoreCase(labelColumn)) {
+            labelColumn = guessColumn(columns, null, LABEL_COLUMNS);
+            if (labelColumn == null || labelColumn.equalsIgnoreCase(codeColumn)) {
+                for (String column : columns) {
+                    if (!column.equalsIgnoreCase(codeColumn)) {
+                        labelColumn = column;
+                        break;
+                    }
+                }
+            }
+        }
+        String filterColumn;
+        if (filterSet) {
+            filterColumn = blankToNull(str(config.get("filterColumn")));
+            if (filterColumn != null) {
+                filterColumn = findColumn(columns, filterColumn);
+            }
+        } else {
+            String parentColumn = findColumn(columns, PARENT_COLUMNS);
+            String idColumn = findColumn(columns, ID_COLUMNS);
+            filterColumn = parentColumn != null && idColumn != null
+                    ? parentColumn
+                    : findColumn(columns, FILTER_COLUMNS);
+        }
+        if (codeColumn == null && !columns.isEmpty()) {
+            codeColumn = columns.get(0);
+        }
+        if (labelColumn == null || (codeColumn != null && labelColumn.equalsIgnoreCase(codeColumn))) {
+            for (String column : columns) {
+                if (codeColumn == null || !column.equalsIgnoreCase(codeColumn)) {
+                    labelColumn = column;
+                    break;
+                }
+            }
+        }
+        body.put("codeColumn", codeColumn == null ? "" : codeColumn);
+        body.put("labelColumn", labelColumn == null ? "" : labelColumn);
+        body.put("filterColumn", filterColumn == null ? "" : filterColumn);
+
+        List<Map<String, Object>> raw = query(config, "SELECT * FROM " + table, null, BROWSE_ROW_LIMIT);
+        boolean parentGrouped = filterColumn != null && findColumn(columns, PARENT_COLUMNS) != null
+                && filterColumn.equalsIgnoreCase(findColumn(columns, PARENT_COLUMNS))
+                && findColumn(columns, ID_COLUMNS) != null;
+        List<Map<String, Object>> groups = new ArrayList<Map<String, Object>>();
+        if (parentGrouped) {
+            groups = treeGroups(raw, findColumn(columns, ID_COLUMNS), filterColumn, findColumn(columns, NODE_COLUMNS));
+        } else if (filterColumn != null) {
+            groups = columnGroups(raw, filterColumn, labelColumn);
+        }
+        body.put("groups", groups);
+        body.put("grouped", Boolean.valueOf(!groups.isEmpty()));
+
+        List<Map<String, String>> picks = new ArrayList<Map<String, String>>();
+        if (codeColumn != null && labelColumn != null) {
+            for (Map<String, Object> row : raw) {
+                if (picks.size() >= BROWSE_PICK_LIMIT) {
+                    break;
+                }
+                if (parentGrouped && isTypeRow(row, filterColumn, findColumn(columns, NODE_COLUMNS))) {
+                    continue;
+                }
+                String code = codeText(cell(row, codeColumn));
+                String label = labelText(cell(row, labelColumn));
+                if (code.length() == 0 || label.length() == 0) {
+                    continue;
+                }
+                Map<String, String> pick = new LinkedHashMap<String, String>();
+                pick.put("code", code);
+                pick.put("label", label);
+                picks.add(pick);
+            }
+        }
+        body.put("rows", picks);
+        body.put("total", Integer.valueOf(raw.size()));
+        body.put("truncated", Boolean.valueOf(raw.size() >= BROWSE_ROW_LIMIT));
+        return body;
     }
 
     /**
@@ -235,29 +358,60 @@ public class ArchiveDictionaryService implements ReportDictionary {
     }
 
     private Map<String, String> fetchTable(Map<String, Object> config) {
-        String valueTable = identifier(str(config.get("valueTable")), "值表");
+        String valueTable = identifier(str(config.get("valueTable")), "表名");
         String codeColumn = identifier(str(config.get("codeColumn")), "编码列");
         String labelColumn = identifier(str(config.get("labelColumn")), "名称列");
-        String valueTypeColumn = identifier(str(config.get("valueTypeColumn")), "值表类型列");
-        String typeCode = blankToNull(str(config.get("typeCode")));
-        if (typeCode == null) {
-            throw new ArchiveDataException("请选择或填写字典类型编码");
+        String linkKind = str(config.get("linkKind"));
+        if ("tree".equalsIgnoreCase(linkKind)) {
+            linkKind = "column";
         }
-        String sql = "SELECT " + codeColumn + " AS dict_code, " + labelColumn + " AS dict_label FROM "
-                + valueTable + " WHERE " + valueTypeColumn + " = :typeCode";
+        String sql = "SELECT " + codeColumn + " AS dict_code, " + labelColumn + " AS dict_label FROM " + valueTable;
+        Map<String, String> named = new LinkedHashMap<String, String>();
+        if ("rows".equalsIgnoreCase(linkKind)) {
+            List<String> codes = cleanCodes(config.get("linkCodes"));
+            if (codes.isEmpty()) {
+                throw new ArchiveDataException("请选择数据");
+            }
+            StringBuilder where = new StringBuilder(" WHERE CONCAT(").append(codeColumn).append(", '') IN (");
+            for (int i = 0; i < codes.size(); i++) {
+                if (i > 0) {
+                    where.append(", ");
+                }
+                String key = "c" + i;
+                where.append(":").append(key);
+                named.put(key, codes.get(i));
+            }
+            where.append(")");
+            sql += where.toString();
+        } else if (!"all".equalsIgnoreCase(linkKind)) {
+            String valueTypeColumn = blankToNull(str(config.get("valueTypeColumn")));
+            String typeCode = blankToNull(str(config.get("typeCode")));
+            if (valueTypeColumn != null || typeCode != null || "column".equalsIgnoreCase(linkKind)) {
+                valueTypeColumn = identifier(valueTypeColumn, "区分列");
+                if (typeCode == null) {
+                    throw new ArchiveDataException("请选择数据");
+                }
+                sql += " WHERE CONCAT(" + valueTypeColumn + ", '') = :typeCode";
+                named.put("typeCode", typeCode);
+            }
+        }
         Map<String, String> labels = new LinkedHashMap<String, String>();
-        for (Map<String, String> item : toItems(query(config, sql, typeCode))) {
+        for (Map<String, String> item : toItems(query(config, sql, named, DICT_QUERY_LIMIT))) {
             labels.put(item.get("code"), item.get("label"));
         }
         return labels;
     }
 
-    private List<Map<String, Object>> query(Map<String, Object> config, String sql, String typeCode) {
+    private List<Map<String, Object>> query(Map<String, Object> config, String sql, Map<String, String> named) {
+        return query(config, sql, named, DICT_QUERY_LIMIT);
+    }
+
+    private List<Map<String, Object>> query(Map<String, Object> config, String sql, Map<String, String> named, int limit) {
         ConnectionParam param = connection(config);
         param.setSql(sql);
-        param.setParameters(typeCode == null ? null : parametersJson(typeCode));
+        param.setParameters(named == null || named.isEmpty() ? null : parametersJson(named));
         try {
-            List<Map<String, Object>> rows = datasourceService.queryList(param, DICT_QUERY_LIMIT);
+            List<Map<String, Object>> rows = datasourceService.queryList(param, limit);
             return rows == null ? new ArrayList<Map<String, Object>>() : rows;
         } catch (RuntimeException e) {
             String message = e.getCause() != null && e.getCause().getMessage() != null
@@ -351,18 +505,247 @@ public class ArchiveDictionaryService implements ReportDictionary {
         return null;
     }
 
-    private String parametersJson(String typeCode) {
+    private String parametersJson(Map<String, String> values) {
         try {
             List<Map<String, String>> list = new ArrayList<Map<String, String>>();
-            Map<String, String> param = new LinkedHashMap<String, String>();
-            param.put("name", "typeCode");
-            param.put("type", "String");
-            param.put("defaultValue", typeCode);
-            list.add(param);
+            if (values != null) {
+                for (Map.Entry<String, String> entry : values.entrySet()) {
+                    Map<String, String> param = new LinkedHashMap<String, String>();
+                    param.put("name", entry.getKey());
+                    param.put("type", "String");
+                    param.put("defaultValue", entry.getValue() == null ? "" : entry.getValue());
+                    list.add(param);
+                }
+            }
             return mapper.writeValueAsString(list);
         } catch (Exception e) {
             throw new ArchiveDataException("组装字典查询参数失败：" + e.getMessage(), e);
         }
+    }
+
+    private List<Map<String, String>> listTables(Map<String, Object> config) {
+        List<Map<String, String>> tables = datasourceService.listUserTables(connection(config));
+        if (tables == null) {
+            return new ArrayList<Map<String, String>>();
+        }
+        Collections.sort(tables, new Comparator<Map<String, String>>() {
+            @Override
+            public int compare(Map<String, String> left, Map<String, String> right) {
+                String a = left.get("name") == null ? "" : left.get("name");
+                String b = right.get("name") == null ? "" : right.get("name");
+                return a.compareToIgnoreCase(b);
+            }
+        });
+        return tables;
+    }
+
+    private List<String> listColumns(Map<String, Object> config, String table) {
+        ConnectionParam param = connection(config);
+        param.setSql("SELECT * FROM " + table + " WHERE 1 = 0");
+        List<Field> fields = datasourceService.buildFields(param);
+        List<String> columns = new ArrayList<String>();
+        if (fields == null) {
+            return columns;
+        }
+        for (Field field : fields) {
+            if (field == null || field.getName() == null || field.getName().trim().length() == 0) {
+                continue;
+            }
+            if (!columns.contains(field.getName())) {
+                columns.add(field.getName());
+            }
+        }
+        return columns;
+    }
+
+    private static String guessColumn(List<String> columns, String preferred, String[] candidates) {
+        if (!isBlank(preferred)) {
+            String found = findColumn(columns, preferred);
+            if (found != null) {
+                return found;
+            }
+        }
+        return findColumn(columns, candidates);
+    }
+
+    private static String findColumn(List<String> columns, String... names) {
+        if (columns == null || names == null) {
+            return null;
+        }
+        for (String name : names) {
+            if (isBlank(name)) {
+                continue;
+            }
+            for (String column : columns) {
+                if (column != null && column.equalsIgnoreCase(name)) {
+                    return column;
+                }
+            }
+        }
+        return null;
+    }
+
+    private List<Map<String, Object>> treeGroups(List<Map<String, Object>> rows, String idColumn,
+                                                 String parentColumn, String nodeTypeColumn) {
+        List<Map<String, Object>> groups = new ArrayList<Map<String, Object>>();
+        if (rows == null) {
+            return groups;
+        }
+        for (Map<String, Object> type : rows) {
+            if (type == null || !isTypeRow(type, parentColumn, nodeTypeColumn)) {
+                continue;
+            }
+            String id = codeText(cell(type, idColumn));
+            if (id.length() == 0 || "0".equals(id)) {
+                continue;
+            }
+            String label = firstText(cell(type, "dict_name"), cell(type, "dict_label"), cell(type, "name"), cell(type, "label"));
+            String hint = firstText(cell(type, "dict_code"), cell(type, "code"));
+            if (label.length() == 0) {
+                label = hint;
+            }
+            if (label.length() == 0) {
+                continue;
+            }
+            int count = 0;
+            List<String> samples = new ArrayList<String>();
+            for (Map<String, Object> row : rows) {
+                if (row == null || !id.equals(codeText(cell(row, parentColumn)))) {
+                    continue;
+                }
+                count++;
+                if (samples.size() < 3) {
+                    String sample = firstText(cell(row, "dict_name"), cell(row, "dict_label"), cell(row, "name"));
+                    if (sample.length() > 0 && !samples.contains(sample)) {
+                        samples.add(sample);
+                    }
+                }
+            }
+            groups.add(group(id, label, hint, count, samples));
+        }
+        sortGroups(groups);
+        return groups;
+    }
+
+    private List<Map<String, Object>> columnGroups(List<Map<String, Object>> rows, String filterColumn, String labelColumn) {
+        Map<String, Map<String, Object>> grouped = new LinkedHashMap<String, Map<String, Object>>();
+        Map<String, List<String>> samples = new LinkedHashMap<String, List<String>>();
+        if (rows != null) {
+            for (Map<String, Object> row : rows) {
+                if (row == null) {
+                    continue;
+                }
+                String value = codeText(cell(row, filterColumn));
+                if (value.length() == 0) {
+                    continue;
+                }
+                Map<String, Object> group = grouped.get(value);
+                if (group == null) {
+                    group = group(value, value, "", 0, new ArrayList<String>());
+                    grouped.put(value, group);
+                    samples.put(value, new ArrayList<String>());
+                }
+                group.put("count", Integer.valueOf(((Integer) group.get("count")).intValue() + 1));
+                List<String> sample = samples.get(value);
+                if (labelColumn != null && sample.size() < 3) {
+                    String text = labelText(cell(row, labelColumn));
+                    if (text.length() > 0 && !text.equals(value) && !sample.contains(text)) {
+                        sample.add(text);
+                    }
+                }
+            }
+        }
+        List<Map<String, Object>> groups = new ArrayList<Map<String, Object>>();
+        for (Map.Entry<String, Map<String, Object>> entry : grouped.entrySet()) {
+            List<String> sample = samples.get(entry.getKey());
+            entry.getValue().put("sample", joinSamples(sample));
+            if (sample != null && sample.size() == 1 && Integer.valueOf(1).equals(entry.getValue().get("count"))) {
+                entry.getValue().put("hint", String.valueOf(entry.getValue().get("value")));
+                entry.getValue().put("label", sample.get(0));
+            }
+            groups.add(entry.getValue());
+        }
+        sortGroups(groups);
+        return groups;
+    }
+
+    private static Map<String, Object> group(String value, String label, String hint, int count, List<String> samples) {
+        Map<String, Object> group = new LinkedHashMap<String, Object>();
+        group.put("value", value);
+        group.put("label", label);
+        group.put("hint", hint == null ? "" : hint);
+        group.put("count", Integer.valueOf(count));
+        group.put("sample", joinSamples(samples));
+        return group;
+    }
+
+    private static void sortGroups(List<Map<String, Object>> groups) {
+        final Collator collator = Collator.getInstance(Locale.CHINA);
+        Collections.sort(groups, new Comparator<Map<String, Object>>() {
+            @Override
+            public int compare(Map<String, Object> left, Map<String, Object> right) {
+                String a = left.get("label") == null ? "" : String.valueOf(left.get("label"));
+                String b = right.get("label") == null ? "" : String.valueOf(right.get("label"));
+                return collator.compare(a, b);
+            }
+        });
+    }
+
+    private static String joinSamples(List<String> samples) {
+        if (samples == null || samples.isEmpty()) {
+            return "";
+        }
+        StringBuilder builder = new StringBuilder();
+        for (String sample : samples) {
+            if (builder.length() > 0) {
+                builder.append("、");
+            }
+            builder.append(sample);
+        }
+        return builder.toString();
+    }
+
+    private static String firstText(Object... values) {
+        if (values == null) {
+            return "";
+        }
+        for (Object value : values) {
+            String text = labelText(value);
+            if (text.length() > 0) {
+                return text;
+            }
+        }
+        return "";
+    }
+
+    private static boolean isTypeRow(Map<String, Object> row, String parentColumn, String nodeTypeColumn) {
+        String nodeType = nodeTypeColumn == null ? "" : codeText(cell(row, nodeTypeColumn));
+        if (nodeType.length() > 0) {
+            return "type".equalsIgnoreCase(nodeType)
+                    || "dict".equalsIgnoreCase(nodeType)
+                    || "category".equalsIgnoreCase(nodeType);
+        }
+        String parent = codeText(cell(row, parentColumn));
+        return parent.length() == 0 || "0".equals(parent);
+    }
+
+    private static boolean truth(Object value) {
+        return Boolean.TRUE.equals(value) || "true".equalsIgnoreCase(str(value));
+    }
+
+    private static List<String> cleanCodes(Object raw) {
+        List<String> codes = new ArrayList<String>();
+        if (!(raw instanceof List)) {
+            return codes;
+        }
+        for (Object item : (List<?>) raw) {
+            String code = codeText(item);
+            if (code.length() == 0 || codes.contains(code)) {
+                continue;
+            }
+            codes.add(code);
+        }
+        return codes;
     }
 
     /** 表名、列名只允许字母数字下划线，避免把配置拼进 SQL 时被注入。schema.table 也允许。 */
@@ -503,13 +886,39 @@ public class ArchiveDictionaryService implements ReportDictionary {
         String rawSource = str(item.get("source"));
         String source = "table".equalsIgnoreCase(rawSource) ? "table"
                 : ("api".equalsIgnoreCase(rawSource) ? "api" : "local");
+        String linkKind = blankToEmpty(str(item.get("linkKind")));
+        List<String> linkCodes = cleanCodes(item.get("linkCodes"));
         if ("table".equals(source)) {
-            identifier(str(item.get("valueTable")), "值表");
-            identifier(str(item.get("codeColumn")), "编码列");
-            identifier(str(item.get("labelColumn")), "名称列");
-            identifier(str(item.get("valueTypeColumn")), "值表类型列");
-            if (isBlank(str(item.get("typeCode")))) {
-                throw new IllegalArgumentException("请选择或填写字典类型编码");
+            identifier(str(item.get("valueTable")), "表名");
+            String codeColumn = identifier(str(item.get("codeColumn")), "编码列");
+            String labelColumn = identifier(str(item.get("labelColumn")), "名称列");
+            if (codeColumn.equalsIgnoreCase(labelColumn)) {
+                throw new IllegalArgumentException("编码列和名称列不能是同一列");
+            }
+            if ("tree".equalsIgnoreCase(linkKind)) {
+                linkKind = "column";
+            }
+            if (isBlank(linkKind)) {
+                linkKind = isBlank(str(item.get("typeCode"))) ? "all" : "column";
+            }
+            if ("rows".equalsIgnoreCase(linkKind)) {
+                linkKind = "rows";
+                if (linkCodes.isEmpty()) {
+                    throw new IllegalArgumentException("请选择数据");
+                }
+                if (linkCodes.size() > 500) {
+                    throw new IllegalArgumentException("一次最多勾选 500 条数据");
+                }
+            } else if ("all".equalsIgnoreCase(linkKind)) {
+                linkKind = "all";
+                linkCodes = new ArrayList<String>();
+            } else {
+                linkKind = "column";
+                linkCodes = new ArrayList<String>();
+                identifier(str(item.get("valueTypeColumn")), "区分列");
+                if (isBlank(str(item.get("typeCode")))) {
+                    throw new IllegalArgumentException("请选择数据");
+                }
             }
             if (!isBlank(str(item.get("typeTable")))) {
                 identifier(str(item.get("typeTable")), "类型表");
@@ -518,6 +927,9 @@ public class ArchiveDictionaryService implements ReportDictionary {
                     identifier(str(item.get("typeNameColumn")), "类型名称列");
                 }
             }
+        } else {
+            linkKind = "";
+            linkCodes = new ArrayList<String>();
         }
         if ("api".equals(source)
                 && isBlank(str(item.get("datasetId")))
@@ -534,11 +946,14 @@ public class ArchiveDictionaryService implements ReportDictionary {
         clean.put("typeTable", blankToEmpty(str(item.get("typeTable"))));
         clean.put("typeCodeColumn", blankToEmpty(str(item.get("typeCodeColumn"))));
         clean.put("typeNameColumn", blankToEmpty(str(item.get("typeNameColumn"))));
-        clean.put("typeCode", blankToEmpty(str(item.get("typeCode"))));
+        boolean columnLink = "table".equals(source) && "column".equals(linkKind);
+        clean.put("typeCode", columnLink ? blankToEmpty(str(item.get("typeCode"))) : "");
         clean.put("valueTable", blankToEmpty(str(item.get("valueTable"))));
-        clean.put("valueTypeColumn", blankToEmpty(str(item.get("valueTypeColumn"))));
+        clean.put("valueTypeColumn", columnLink ? blankToEmpty(str(item.get("valueTypeColumn"))) : "");
         clean.put("codeColumn", blankToEmpty(str(item.get("codeColumn"))));
         clean.put("labelColumn", blankToEmpty(str(item.get("labelColumn"))));
+        clean.put("linkKind", linkKind);
+        clean.put("linkCodes", linkCodes);
         clean.put("datasetId", blankToEmpty(str(item.get("datasetId"))));
         clean.put("url", blankToEmpty(str(item.get("url"))));
         clean.put("method", blankToEmpty(str(item.get("method"))));
@@ -673,10 +1088,21 @@ public class ArchiveDictionaryService implements ReportDictionary {
         if (value == null) {
             return "";
         }
+        if (value instanceof BigInteger) {
+            return value.toString();
+        }
+        if (value instanceof BigDecimal) {
+            BigDecimal decimal = ((BigDecimal) value).stripTrailingZeros();
+            if (decimal.scale() <= 0) {
+                return decimal.toBigInteger().toString();
+            }
+            return decimal.toPlainString();
+        }
         if (value instanceof Number) {
             Number number = (Number) value;
             double decimal = number.doubleValue();
-            if (!Double.isNaN(decimal) && !Double.isInfinite(decimal) && decimal == Math.rint(decimal)) {
+            if (!Double.isNaN(decimal) && !Double.isInfinite(decimal) && decimal == Math.rint(decimal)
+                    && decimal >= Long.MIN_VALUE && decimal <= Long.MAX_VALUE) {
                 return String.valueOf(number.longValue());
             }
         }
@@ -800,6 +1226,8 @@ public class ArchiveDictionaryService implements ReportDictionary {
             map.put("valueTypeColumn", "");
             map.put("codeColumn", "");
             map.put("labelColumn", "");
+            map.put("linkKind", "");
+            map.put("linkCodes", new ArrayList<String>());
             return map;
         }
     }

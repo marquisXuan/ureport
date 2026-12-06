@@ -52,6 +52,15 @@ public class ArchiveDictController {
         }
     }
 
+    @PostMapping("/browse")
+    public Object browse(@RequestBody Map<String, Object> item) {
+        try {
+            return dictionaryService.browse(item);
+        } catch (RuntimeException e) {
+            return error(e);
+        }
+    }
+
     @PostMapping("/types")
     public Object types(@RequestBody Map<String, Object> item) {
         try {
