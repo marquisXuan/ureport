@@ -177,13 +177,13 @@
 			<field name="volumeTitle" label="案卷题名"/>
 			<field name="startDate" label="起始时间"/>
 			<field name="endDate" label="截止时间"/>
-			<field name="retentionPeriod" label="保管期限"/>
+			<field name="retentionPeriod" label="保管期限" type="dict" dict="retentionPeriod"/>
 			<field name="fileCount" label="件数"/>
 			<field name="totalPages" label="总页数"/>
 			<field name="archiveNo" label="档号"/>
 			<field name="volumeNo" label="案卷号"/>
-			<field name="secrecyLevel" label="密级"/>
-			<field name="secrecyPeriod" label="保密期限"/>
+			<field name="secrecyLevel" label="密级" type="dict" dict="secrecyLevel"/>
+			<field name="secrecyPeriod" label="保密期限" type="dict" dict="secrecyPeriod"/>
 		</dataset>
 	</datasource>
 </weixuan>

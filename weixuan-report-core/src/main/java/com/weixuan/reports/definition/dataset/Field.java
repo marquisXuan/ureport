@@ -36,8 +36,14 @@ public class Field {
 
 	/** 中文显示名（字段文本），引擎取值仍用 name */
 	private String label;
-	/** 字段类型：string / number / date */
+	/** 字段类型：string / number / date / dict */
 	private String type;
+	/**
+	 * 字典指定。字典编码表示按这本字典把编码换成名称；
+	 * {@code none} 表示明确不是字典，字段名即使和某本字典相同也不替换；
+	 * 空表示自动：只有字段名和字典编码相同时才替换。
+	 */
+	private String dict;
 	/** 格式化模板：日期如 yyyy-MM-dd，数值如 #,##0.00 */
 	private String format;
 	private boolean visible = true;
@@ -47,6 +53,8 @@ public class Field {
 	public void setLabel(String label) { this.label = label; }
 	public String getType() { return type; }
 	public void setType(String type) { this.type = type; }
+	public String getDict() { return dict; }
+	public void setDict(String dict) { this.dict = dict; }
 	public String getFormat() { return format; }
 	public void setFormat(String format) { this.format = format; }
 	public boolean isVisible() { return visible; }

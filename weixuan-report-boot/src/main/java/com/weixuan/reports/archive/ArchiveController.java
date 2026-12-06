@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 内置档案报表数据接口。
  *
- * <p>返回可直接渲染的 JSON 数组，内置模板本身也通过 API 数据集调用这些接口。
+ * <p>返回字段归一化后的数据。字典编码是否换成名称，由报表字段上的字典指定决定。
  * 查询条件走 GET 查询串，由 {@code @RequestParam Map} 收集后交给
  * {@link ArchiveDataProvider}，外部实现按 Map 中的键自行封装查询条件。
  * 数据来源由当前容器中的 {@link ArchiveDataProvider} 决定。</p>

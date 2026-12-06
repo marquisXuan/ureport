@@ -191,8 +191,8 @@
 			<field name="title" label="题名"/>
 			<field name="date" label="日期"/>
 			<field name="pageNo" label="页号"/>
-			<field name="secrecyLevel" label="密级"/>
-			<field name="secrecyPeriod" label="保密期限"/>
+			<field name="secrecyLevel" label="密级" type="dict" dict="secrecyLevel"/>
+			<field name="secrecyPeriod" label="保密期限" type="dict" dict="secrecyPeriod"/>
 			<field name="remark" label="备注"/>
 		</dataset>
 	</datasource>

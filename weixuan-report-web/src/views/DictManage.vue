@@ -2,7 +2,7 @@
   <div class="mgmt-page dict-page">
     <div class="page-heading">
       <h1>字典配置</h1>
-      <p>左边选字典，右边维护它的编码和名称。编码要和数据字段名一致，例如密级是 secrecyLevel。</p>
+      <p>左边选字典，右边维护编码和名称。设计器里把字段类型选成「字典」后，报表会按这里的条目把编码换成名称。字段没有单独指定时，只有字段名和字典编码相同才会自动替换。</p>
     </div>
 
     <div class="dict-split">
@@ -128,7 +128,7 @@
             <label>编码 <em>*</em></label>
             <input v-model="dictEditor.id" class="code-input" placeholder="如 archiveStatus" :disabled="!dictEditor.creating" />
           </div>
-          <p class="hp-modal-tip">编码要和报表数据里的字段名一致。对得上的值会换成右侧条目的名称。</p>
+          <p class="hp-modal-tip">编码是这本字典自己的标识。设计器字段里选中这本字典后，数据里的编码会换成右侧条目的名称。没单独指定的字段，只有名字和这个编码一样才会替换。</p>
         </div>
         <div class="hp-modal-foot">
           <button class="hp-btn" @click="dictEditor = null">取消</button>

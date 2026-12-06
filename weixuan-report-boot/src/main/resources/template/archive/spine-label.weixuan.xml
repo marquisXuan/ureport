@@ -150,8 +150,8 @@
 			<field name="catalogNo" label="目录号"/>
 			<field name="volumeNo" label="案卷号/盒号"/>
 			<field name="year" label="年度"/>
-			<field name="retentionPeriod" label="保管期限"/>
-			<field name="secrecyLevel" label="密级"/>
+			<field name="retentionPeriod" label="保管期限" type="dict" dict="retentionPeriod"/>
+			<field name="secrecyLevel" label="密级" type="dict" dict="secrecyLevel"/>
 			<field name="startEndItemNo" label="起止件号"/>
 			<field name="volumeTitle" label="案卷题名"/>
 		</dataset>

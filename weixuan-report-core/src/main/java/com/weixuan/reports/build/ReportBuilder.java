@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContext;
@@ -37,6 +38,8 @@ import com.weixuan.reports.build.paging.Page;
 import com.weixuan.reports.build.paging.PagingBuilder;
 import com.weixuan.reports.definition.Band;
 import com.weixuan.reports.definition.Expand;
+import com.weixuan.reports.definition.dataset.DatasetDefinition;
+import com.weixuan.reports.definition.dataset.Field;
 import com.weixuan.reports.definition.Orientation;
 import com.weixuan.reports.definition.PagingMode;
 import com.weixuan.reports.definition.Paper;
@@ -194,7 +197,119 @@ public class ReportBuilder extends BasePagination implements ApplicationContextA
 				}
 			}
 		}
+		applyFieldDictionaries(reportDefinition, datasetMap, parameters);
 		return datasetMap;
+	}
+
+	/**
+	 * 按字段上的字典指定，把编码换成名称。
+	 * 指定了字典编码就用那本；指定 none 则保留原值；没指定时，字段名和字典编码相同才替换。
+	 */
+	private void applyFieldDictionaries(ReportDefinition reportDefinition, Map<String, Dataset> datasetMap,
+			Map<String, Object> parameters) {
+		if (datasetMap.isEmpty() || applicationContext == null || reportDefinition.getDatasources() == null) {
+			return;
+		}
+		ReportDictionary dictionary;
+		try {
+			dictionary = applicationContext.getBean(ReportDictionary.class);
+		} catch (BeansException ex) {
+			return;
+		}
+		Set<String> codes;
+		try {
+			codes = dictionary.codes();
+		} catch (RuntimeException ex) {
+			return;
+		}
+		Map<String, Map<String, String>> cache = new HashMap<String, Map<String, String>>();
+		for (DatasourceDefinition datasource : reportDefinition.getDatasources()) {
+			if (datasource.getDatasets() == null) {
+				continue;
+			}
+			for (DatasetDefinition definition : datasource.getDatasets()) {
+				Dataset dataset = datasetMap.get(definition.getName());
+				if (dataset == null || dataset.getData() == null || definition.getFields() == null) {
+					continue;
+				}
+				for (Field field : definition.getFields()) {
+					String bound = dictionaryCode(field, codes);
+					if (bound == null) {
+						continue;
+					}
+					Map<String, String> labels = cache.get(bound);
+					if (labels == null) {
+						try {
+							labels = dictionary.labels(bound, parameters);
+						} catch (RuntimeException ex) {
+							labels = new HashMap<String, String>();
+						}
+						if (labels == null) {
+							labels = new HashMap<String, String>();
+						}
+						cache.put(bound, labels);
+					}
+					if (labels.isEmpty()) {
+						continue;
+					}
+					for (Object row : dataset.getData()) {
+						translateDictionary(row, field.getName(), labels);
+					}
+				}
+			}
+		}
+	}
+
+	/** @return 要用的字典编码；返回 null 表示这个字段不替换 */
+	private static String dictionaryCode(Field field, Set<String> codes) {
+		if (field == null || field.getName() == null || field.getName().trim().length() == 0) {
+			return null;
+		}
+		String bound = field.getDict() == null ? "" : field.getDict().trim();
+		if ("none".equalsIgnoreCase(bound)) {
+			return null;
+		}
+		if (bound.length() > 0) {
+			return bound;
+		}
+		if ("dict".equalsIgnoreCase(field.getType()) || (codes != null && codes.contains(field.getName()))) {
+			return field.getName();
+		}
+		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static void translateDictionary(Object row, String field, Map<String, String> labels) {
+		if (!(row instanceof Map) || field == null) {
+			return;
+		}
+		Map<Object, Object> map = (Map<Object, Object>) row;
+		if (!map.containsKey(field) || map.get(field) == null) {
+			return;
+		}
+		Object raw = map.get(field);
+		String key = dictionaryCodeText(raw);
+		if (key.length() == 0) {
+			return;
+		}
+		String label = labels.get(key);
+		if (label == null) {
+			label = labels.get(String.valueOf(raw).trim());
+		}
+		if (label != null && label.length() > 0) {
+			map.put(field, label);
+		}
+	}
+
+	private static String dictionaryCodeText(Object value) {
+		if (value instanceof Number) {
+			Number number = (Number) value;
+			double decimal = number.doubleValue();
+			if (!Double.isNaN(decimal) && !Double.isInfinite(decimal) && decimal == Math.rint(decimal)) {
+				return String.valueOf(number.longValue());
+			}
+		}
+		return String.valueOf(value).trim();
 	}
 	
 	private void doFillBlankRows(Report report,Context context){

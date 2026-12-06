@@ -174,6 +174,7 @@ public class DatasourceParser implements Parser<DatasourceDefinition> {
 			Field field=new Field(ele.attributeValue("name"));
 			field.setLabel(ele.attributeValue("label"));
 			field.setType(ele.attributeValue("type"));
+			field.setDict(ele.attributeValue("dict"));
 			field.setFormat(ele.attributeValue("format"));
 			String visible=ele.attributeValue("visible");
 			if(visible!=null) field.setVisible(!visible.equals("false"));

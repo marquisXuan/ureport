@@ -11,12 +11,13 @@ function encode(text) {
   })
 }
 
-/** 字段序列化（支持中文名/类型/格式化/可见性/排序） */
+/** 字段序列化（支持中文名/类型/字典/格式化/可见性/排序） */
 function buildField(field, index) {
   const f = (typeof field === 'string') ? { name: field } : (field || {})
   let xml = `<field name="${encode(f.name)}"`
   if (f.label) xml += ` label="${encode(f.label)}"`
   if (f.type) xml += ` type="${encode(f.type)}"`
+  if (f.dict) xml += ` dict="${encode(f.dict)}"`
   if (f.format) xml += ` format="${encode(f.format)}"`
   if (f.visible === false) xml += ` visible="false"`
   if (index !== undefined && index !== null) xml += ` order="${index + 1}"`

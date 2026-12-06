@@ -4,14 +4,17 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.codehaus.jackson.map.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.weixuan.reports.build.ReportDictionary;
 import com.weixuan.reports.service.DatasourceService;
 import com.weixuan.reports.service.MetaStoreService;
 import com.weixuan.reports.service.dto.ConnectionParam;
@@ -22,11 +25,12 @@ import com.weixuan.reports.service.dto.ConnectionParam;
  * <p>渲染前把编码换成名称。顺序是：外部 {@link ArchiveDictionaryProvider}，
  * 然后是字典配置里指定的类型表和值表，再然后是外部接口，最后才是本地维护的条目。
  * 对不上的值保持原样，已经是中文名称的演示数据不会被改掉。
- * 哪本字典换哪个字段，看字典编码：编码和数据集字段名相同才会替换。</p>
+ * 字段可以单独指定用哪本字典，也可以指定不是字典。
+ * 没指定时，仍然是字典编码和字段名相同才替换。</p>
  *
  * @author weixuan
  */
-public class ArchiveDictionaryService {
+public class ArchiveDictionaryService implements ReportDictionary {
 
     private static final Logger LOG = LoggerFactory.getLogger(ArchiveDictionaryService.class);
 
@@ -134,7 +138,32 @@ public class ArchiveDictionaryService {
         return rows;
     }
 
-    /** 把结果行里的三个字典字段从编码换成名称。失败时保留原值，不中断报表。 */
+    @Override
+    public Set<String> codes() {
+        Set<String> codes = new LinkedHashSet<String>();
+        for (Map<String, Object> item : listForEdit()) {
+            String id = str(item.get("id"));
+            if (!isBlank(id)) {
+                codes.add(id);
+            }
+        }
+        return codes;
+    }
+
+    @Override
+    public Map<String, String> labels(String dictCode, Map<String, Object> parameters) {
+        if (isBlank(dictCode) || "none".equalsIgnoreCase(dictCode.trim())) {
+            return new LinkedHashMap<String, String>();
+        }
+        try {
+            return resolve(dictCode.trim(), null, parameters, false);
+        } catch (RuntimeException e) {
+            LOG.warn("字典 [{}] 加载失败，报表保留原始值：{}", dictCode, e.getMessage());
+            return new LinkedHashMap<String, String>();
+        }
+    }
+
+    /** 把结果行里和字典编码同名的字段从编码换成名称。失败时保留原值，不中断报表。 */
     public void apply(List<Map<String, Object>> rows, Map<String, Object> parameters) {
         if (rows == null || rows.isEmpty()) {
             return;

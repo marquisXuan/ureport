@@ -59,9 +59,8 @@ public class ArchiveAutoConfiguration {
     }
 
     @Bean(name = ArchiveReportDataBean.BEAN_NAME)
-    public ArchiveReportDataBean weixuanArchiveData(ArchiveDataProvider archiveDataProvider,
-                                                    ArchiveDictionaryService archiveDictionaryService) {
-        return new ArchiveReportDataBean(archiveDataProvider, archiveDictionaryService);
+    public ArchiveReportDataBean weixuanArchiveData(ArchiveDataProvider archiveDataProvider) {
+        return new ArchiveReportDataBean(archiveDataProvider);
     }
 
     /**

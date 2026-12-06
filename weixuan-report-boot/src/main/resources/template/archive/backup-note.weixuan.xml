@@ -244,8 +244,8 @@
 			<field name="totalPages" label="总页数"/>
 			<field name="startDate" label="起始日期"/>
 			<field name="endDate" label="截止日期"/>
-			<field name="retentionPeriod" label="保管期限"/>
-			<field name="secrecyLevel" label="密级"/>
+			<field name="retentionPeriod" label="保管期限" type="dict" dict="retentionPeriod"/>
+			<field name="secrecyLevel" label="密级" type="dict" dict="secrecyLevel"/>
 			<field name="archiveUnit" label="归档单位"/>
 			<field name="volumeNo" label="案卷号"/>
 			<field name="creator" label="立卷人"/>
