@@ -32,6 +32,18 @@ final class ArchiveApiDatasetClient {
             // null 表示未配置外部数据集，由默认实现提供演示数据；已配置但无数据仍返回空列表。
             return null;
         }
+        return execute(dataset, parameters);
+    }
+
+    /**
+     * 按一份 API 数据集定义发起请求。字典配置会组装同样结构的定义后调用这里。
+     */
+    @SuppressWarnings("unchecked")
+    List<Map<String, Object>> execute(Map<String, Object> dataset, Map<String, Object> parameters) {
+        if (dataset == null) {
+            throw new ArchiveDataException("API 数据集不能为空");
+        }
+        String datasetName = firstText(str(dataset.get("name")), "外部接口");
         Map<String, Object> datasource = findDatasource(str(dataset.get("datasourceId")));
         String datasetType = str(dataset.get("type"));
         String datasourceType = datasource == null ? null : str(datasource.get("type"));

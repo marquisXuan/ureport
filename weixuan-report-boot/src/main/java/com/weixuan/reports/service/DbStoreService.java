@@ -35,7 +35,7 @@ public class DbStoreService {
 
     @PostConstruct
     public void init() {
-        schema.init();                 // 完整 11 张表 + 平滑升级
+        schema.init();                 // 完整 12 张表 + 平滑升级
         dialect = schema.getDialect();
         migrateFromFiles();
     }
@@ -185,7 +185,9 @@ public class DbStoreService {
     }
 
     private String checkTable(String table) {
-        if (!"weixuan_report_datasource".equals(table) && !"weixuan_report_dataset".equals(table)) {
+        if (!"weixuan_report_datasource".equals(table)
+                && !"weixuan_report_dataset".equals(table)
+                && !"weixuan_report_dict".equals(table)) {
             throw new IllegalArgumentException("未知元数据表: " + table);
         }
         return table;
@@ -219,6 +221,7 @@ public class DbStoreService {
             // 数据集 / 数据源 JSON
             migrateMetaJson("weixuan_report_datasource", "datasources.json");
             migrateMetaJson("weixuan_report_dataset", "datasets.json");
+            migrateMetaJson("weixuan_report_dict", "dicts.json");
         } catch (Exception e) {
             // 迁移失败不影响服务启动
         }

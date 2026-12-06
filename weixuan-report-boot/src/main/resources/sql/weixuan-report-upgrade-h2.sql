@@ -58,3 +58,11 @@ ALTER TABLE weixuan_report_log RENAME COLUMN created_at TO create_time;
 ALTER TABLE weixuan_report_bind RENAME COLUMN created_at TO create_time;
 ALTER TABLE weixuan_report_role RENAME COLUMN created_at TO create_time;
 ALTER TABLE weixuan_report_category RENAME COLUMN created_at TO create_time;
+
+-- 档案字典（密级 / 保密期限 / 保管期限）。已存在则跳过
+CREATE TABLE IF NOT EXISTS weixuan_report_dict (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  config CLOB,
+  update_time VARCHAR(30)
+);

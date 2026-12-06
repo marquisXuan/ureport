@@ -1,9 +1,12 @@
 package com.weixuan.reports.archive;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -18,6 +21,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.util.StreamUtils;
 
+import com.weixuan.reports.service.DatasourceService;
 import com.weixuan.reports.service.DbStoreService;
 import com.weixuan.reports.service.MetaStoreService;
 import com.weixuan.reports.utils.ApiClient;
@@ -31,7 +35,7 @@ import com.weixuan.reports.utils.ApiClient;
  * @author weixuan
  */
 @Configuration(proxyBeanMethods = false)
-@Import(ArchiveController.class)
+@Import({ ArchiveController.class, ArchiveDictController.class })
 public class ArchiveAutoConfiguration {
 
     private static final Logger LOG = LoggerFactory.getLogger(ArchiveAutoConfiguration.class);
@@ -42,9 +46,22 @@ public class ArchiveAutoConfiguration {
         return new DefaultArchiveDataProvider(metaStore);
     }
 
+    @Bean
+    public ArchiveDictionaryService archiveDictionaryService(
+            MetaStoreService metaStore,
+            DatasourceService datasourceService,
+            ObjectProvider<ArchiveDictionaryProvider> providers) {
+        // 没有外部实现时必须得到空列表。直接注入 List 会在一个实现都没有时启动失败。
+        List<ArchiveDictionaryProvider> list = providers.orderedStream()
+                .filter(provider -> provider != null)
+                .collect(Collectors.toList());
+        return new ArchiveDictionaryService(metaStore, datasourceService, list);
+    }
+
     @Bean(name = ArchiveReportDataBean.BEAN_NAME)
-    public ArchiveReportDataBean weixuanArchiveData(ArchiveDataProvider archiveDataProvider) {
-        return new ArchiveReportDataBean(archiveDataProvider);
+    public ArchiveReportDataBean weixuanArchiveData(ArchiveDataProvider archiveDataProvider,
+                                                    ArchiveDictionaryService archiveDictionaryService) {
+        return new ArchiveReportDataBean(archiveDataProvider, archiveDictionaryService);
     }
 
     /**

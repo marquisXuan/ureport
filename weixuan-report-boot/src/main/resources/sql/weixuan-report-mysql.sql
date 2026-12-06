@@ -120,3 +120,11 @@ CREATE TABLE IF NOT EXISTS weixuan_report_tag (
   tag VARCHAR(100) NOT NULL,
   PRIMARY KEY (report_name, tag)
 );
+
+-- 档案字典：密级 / 保密期限 / 保管期限。config 存整条 JSON
+CREATE TABLE IF NOT EXISTS weixuan_report_dict (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  config LONGTEXT,
+  update_time VARCHAR(30)
+);

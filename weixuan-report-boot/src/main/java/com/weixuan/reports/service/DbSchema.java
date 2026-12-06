@@ -11,17 +11,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * 报表表结构管理：11 张表（前缀 weixuan_report_）+ 方言适配 + 可选平滑升级。
+ * 报表表结构管理：12 张表（前缀 weixuan_report_）+ 方言适配 + 可选平滑升级。
  * 默认手工建表（weixuan.schema.auto-create=false），启动时只做缺表自检；
  * 开启 auto-create 时才幂等补表/补列。
  */
 @Component
 public class DbSchema {
+
+    private static final Logger LOG = LoggerFactory.getLogger(DbSchema.class);
 
     @Autowired
     @org.springframework.beans.factory.annotation.Qualifier("weixuanJdbcTemplate")
@@ -52,8 +56,19 @@ public class DbSchema {
         Set<String> existing = new HashSet<String>();
         for (String name : listTables()) existing.add(name.toLowerCase());
         List<String> missing = new ArrayList<String>();
+        boolean dictMissing = false;
         for (String name : ddl().keySet()) {
-            if (!existing.contains(name.toLowerCase())) missing.add(name);
+            if (existing.contains(name.toLowerCase())) continue;
+            // 字典表后加，旧库未执行升级脚本时先用本地文件，不挡住报表启动
+            if ("weixuan_report_dict".equals(name)) {
+                dictMissing = true;
+            } else {
+                missing.add(name);
+            }
+        }
+        if (dictMissing) {
+            LOG.warn("未找到字典表 weixuan_report_dict，字典配置将写入 weixuan-meta/dicts.json。"
+                    + "执行 sql/weixuan-report-upgrade-<数据库>.sql 末尾的建表语句后即可入库。");
         }
         if (!missing.isEmpty()) {
             throw new IllegalStateException(
@@ -164,6 +179,12 @@ public class DbSchema {
                 + "created_by VARCHAR(100), "
                 + "create_time " + ts + ", "
                 + "updated_by VARCHAR(100), "
+                + "update_time " + ts + ")");
+        // 4b. 档案字典（密级 / 保密期限 / 保管期限），config 存整条 JSON
+        m.put("weixuan_report_dict", "CREATE TABLE IF NOT EXISTS weixuan_report_dict ("
+                + "id " + id + " PRIMARY KEY, "
+                + "name VARCHAR(200) NOT NULL, "
+                + "config " + t + ", "
                 + "update_time " + ts + ")");
         // 5. 报表-数据集关联
         m.put("weixuan_report_bind", "CREATE TABLE IF NOT EXISTS weixuan_report_bind ("

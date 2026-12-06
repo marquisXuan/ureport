@@ -29,8 +29,10 @@ public class MetaStoreService {
     private static final String META_DIR = "weixuan-meta";
     private static final String DATASOURCE_FILE = "datasources.json";
     private static final String DATASET_FILE = "datasets.json";
+    private static final String DICT_FILE = "dicts.json";
     private static final String TABLE_DATASOURCE = "weixuan_report_datasource";
     private static final String TABLE_DATASET = "weixuan_report_dataset";
+    private static final String TABLE_DICT = "weixuan_report_dict";
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -42,6 +44,9 @@ public class MetaStoreService {
 
     @Value("${weixuan.storage.type:db}")
     private String storageType;
+
+    /** 字典表一旦确认存在就不再重复探测；不存在时每次重试，建表后无需重启 */
+    private volatile boolean dictTableReady;
 
     private boolean useDb() {
         return dbStore != null && !"file".equalsIgnoreCase(storageType);
@@ -136,6 +141,45 @@ public class MetaStoreService {
         delete(DATASET_FILE, id);
     }
 
+    /** 字典配置。表还没建时回退到 weixuan-meta/dicts.json，避免档案预览不可用。 */
+    public List<Map<String, Object>> listDicts() {
+        List<Map<String, Object>> list = dictTableAvailable() ? dbStore.listMeta(TABLE_DICT) : read(DICT_FILE);
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        if (list != null) {
+            for (Map<String, Object> item : list) {
+                if (item != null) out.add(item);
+            }
+        }
+        return out;
+    }
+
+    /** 保存一条字典配置（id 为 secrecyLevel / secrecyPeriod / retentionPeriod） */
+    public Map<String, Object> saveDict(Map<String, Object> item) {
+        if (item.get("id") == null || String.valueOf(item.get("id")).trim().length() == 0) {
+            throw new IllegalArgumentException("字典编码不能为空");
+        }
+        if (item.get("name") == null || String.valueOf(item.get("name")).trim().length() == 0) {
+            item.put("name", item.get("id"));
+        }
+        if (dictTableAvailable()) {
+            dbStore.saveMeta(TABLE_DICT, item);
+            return item;
+        }
+        return save(DICT_FILE, item);
+    }
+
+    private boolean dictTableAvailable() {
+        if (!useDb()) return false;
+        if (dictTableReady) return true;
+        try {
+            dbStore.listMeta(TABLE_DICT);
+            dictTableReady = true;
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     // ==================== 通用 JSON 文件读写 ====================
 
     @SuppressWarnings("unchecked")
@@ -147,12 +191,15 @@ public class MetaStoreService {
             item.put("id", id);
             list.add(item);
         } else {
+            boolean found = false;
             for (int i = 0; i < list.size(); i++) {
                 if (id.equals(String.valueOf(list.get(i).get("id")))) {
                     list.set(i, item);
+                    found = true;
                     break;
                 }
             }
+            if (!found) list.add(item);
         }
         write(file, list);
         return item;

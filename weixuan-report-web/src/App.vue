@@ -61,6 +61,7 @@ const menus = [
   { path: '/', label: '报表管理', icon: '▤' },
   { path: '/datasource', label: '数据源管理', icon: '⛁' },
   { path: '/dataset', label: '数据集管理', icon: '◫' },
+  { path: '/dict', label: '字典配置', icon: '字' },
   { path: '/template', label: '预置模板', icon: '▧' }
 ]
 

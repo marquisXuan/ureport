@@ -20,9 +20,11 @@ public class ArchiveReportDataBean {
     public static final String BEAN_NAME = "weixuanArchiveData";
 
     private final ArchiveDataProvider provider;
+    private final ArchiveDictionaryService dictionaryService;
 
-    public ArchiveReportDataBean(ArchiveDataProvider provider) {
+    public ArchiveReportDataBean(ArchiveDataProvider provider, ArchiveDictionaryService dictionaryService) {
         this.provider = provider;
+        this.dictionaryService = dictionaryService;
     }
 
     /**
@@ -53,6 +55,9 @@ public class ArchiveReportDataBean {
         }
         if (result.isEmpty()) {
             result.add(new LinkedHashMap<String, Object>(header));
+        }
+        if (dictionaryService != null) {
+            dictionaryService.apply(result, parameters);
         }
         markGroupEnds(result, type);
         return result;

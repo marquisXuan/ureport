@@ -57,6 +57,11 @@ export const api = {
   datasourceTables: (param) => http.post('/meta/datasource/tables', param),
   buildinNames: () => http.get('/meta/buildinNames'),
 
+  listDicts: () => http.get('/meta/dict'),
+  saveDict: (item) => http.post('/meta/dict/save', item),
+  testDict: (item) => http.post('/meta/dict/test', item),
+  listDictTypes: (item) => http.post('/meta/dict/types', item),
+
   listDatasets: () => http.get('/meta/datasets'),
   saveDataset: (item) => http.post('/meta/dataset/save', item),
   deleteDataset: (id) => http.post('/meta/dataset/delete', form({ id })),

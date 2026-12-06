@@ -178,6 +178,38 @@ public class DatasourceService {
         }
     }
 
+    /** 按连接参数执行查询，最多返回 limit 行。字典读取用它，避免预览接口截断到 500 行。 */
+    public List<Map<String, Object>> queryList(ConnectionParam param, int limit) {
+        Connection conn = null;
+        try {
+            Map<String, Object> params = buildParameters(param.getParameters());
+            String sql = parseSql(param.getSql(), params);
+            conn = buildConnection(param);
+            List<Map<String, Object>> list;
+            if (ProcedureUtils.isProcedure(sql)) {
+                list = ProcedureUtils.procedureQuery(sql, params, conn);
+            } else {
+                DataSource dataSource = new SingleConnectionDataSource(conn, false);
+                NamedParameterJdbcTemplate jdbc = new NamedParameterJdbcTemplate(dataSource);
+                list = jdbc.queryForList(sql, params);
+            }
+            if (list == null) {
+                return new ArrayList<Map<String, Object>>();
+            }
+            int max = limit <= 0 ? list.size() : Math.min(list.size(), limit);
+            if (max == list.size()) {
+                return list;
+            }
+            return new ArrayList<Map<String, Object>>(list.subList(0, max));
+        } catch (Exception e) {
+            throw new RuntimeException("Query failed: " + e.getMessage(), e);
+        } finally {
+            if (conn != null) {
+                try { conn.close(); } catch (Exception ignore) { }
+            }
+        }
+    }
+
     /** 预览数据（最多 500 行） */
     public DataResult previewData(ConnectionParam param) {
         Connection conn = null;
