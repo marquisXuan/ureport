@@ -12,7 +12,7 @@
 
     <groupId>com.weixuan.reports</groupId>
     <artifactId>weixuan-report</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Weixuan Report Parent</name>
     <description>薇轩报表 - 前后端分离的报表工程，后端 Spring Boot 2.x / JDK 1.8</description>
@@ -24,12 +24,52 @@
         <module>weixuan-report-starter</module>
     </modules>
 
+    <!-- NAS Nexus，经澳利奇 182.92.157.104:8081 访问。账号写在本机 ~/.m2/settings.xml，不要写进 pom。 -->
+    <repositories>
+        <repository>
+            <id>nexus</id>
+            <name>Nexus maven-public</name>
+            <url>http://182.92.157.104:8081/repository/maven-public/</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+    <pluginRepositories>
+        <pluginRepository>
+            <id>nexus</id>
+            <name>Nexus maven-public</name>
+            <url>http://182.92.157.104:8081/repository/maven-public/</url>
+            <releases>
+                <enabled>true</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </pluginRepository>
+    </pluginRepositories>
+    <distributionManagement>
+        <repository>
+            <id>nexus-releases</id>
+            <name>Nexus releases</name>
+            <url>http://182.92.157.104:8081/repository/maven-releases/</url>
+        </repository>
+        <snapshotRepository>
+            <id>nexus-snapshots</id>
+            <name>Nexus snapshots</name>
+            <url>http://182.92.157.104:8081/repository/maven-snapshots/</url>
+        </snapshotRepository>
+    </distributionManagement>
+
     <properties>
         <java.version>1.8</java.version>
         <maven.compiler.source>1.8</maven.compiler.source>
         <maven.compiler.target>1.8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <weixuan.version>1.0.0</weixuan.version>
+        <weixuan.version>${project.version}</weixuan.version>
     </properties>
 
     <dependencyManagement>
