@@ -4,7 +4,7 @@
 # 用法：
 #   ./package.sh                       交互选择 公网 / 局域网
 #   ./package.sh public                公网（182.92.157.104），在外面用
-#   ./package.sh lan                   局域网（192.168.231.34），在家用
+#   ./package.sh lan                   局域网（192.168.31.234），在家用
 #   ./package.sh lan install -DskipTests    profile 之后的参数原样传给 mvn
 #
 # 说明：
@@ -17,7 +17,7 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 PUBLIC_HOST="182.92.157.104"
-LAN_HOST="192.168.231.34"
+LAN_HOST="192.168.31.234"
 
 PROFILE="${1:-}"
 if [[ -n "$PROFILE" ]]; then

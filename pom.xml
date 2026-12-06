@@ -27,7 +27,7 @@
     <!--
       NAS Nexus 地址由 profile 决定：
         -P public（默认）：经公网 182.92.157.104:8081 访问，在外面用
-        -P lan           ：经局域网 192.168.231.34:8081 访问，在家用
+        -P lan           ：经局域网 192.168.31.234:8081 访问，在家用
       账号写在本机 ~/.m2/settings.xml，不要写进 pom。
       注意：~/.m2/settings.xml 里的 mirror 也会覆写仓库地址，
       请用根目录 ./package.sh 打包（它会按所选 profile 临时切换 mirror）。
@@ -147,7 +147,7 @@
         <profile>
             <id>lan</id>
             <properties>
-                <nexus.host>192.168.231.34</nexus.host>
+                <nexus.host>192.168.31.234</nexus.host>
                 <nexus.repo.id>nexus-lan</nexus.repo.id>
             </properties>
         </profile>
