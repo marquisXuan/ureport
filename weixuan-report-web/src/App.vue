@@ -1,5 +1,5 @@
 <template>
-  <div class="app-layout" :class="{ 'nav-collapsed': collapsed, 'designer-mode': isDesigner }">
+  <div class="app-layout" :class="{ 'nav-collapsed': collapsed, 'designer-mode': isFullscreen }">
     <!-- 左侧导航（设计器模式隐藏） -->
     <aside class="app-sidenav">
       <div class="sn-brand">
@@ -27,7 +27,7 @@
 
     <!-- 右侧主体 -->
     <div class="app-body">
-      <header class="app-topbar" v-if="!isDesigner">
+      <header class="app-topbar" v-if="!isFullscreen">
         <div class="tb-left">
           <button class="tb-ico" @click="collapsed = !collapsed" title="折叠导航">☰</button>
           <button class="tb-ico" @click="reload" title="刷新当前页">⟳</button>
@@ -40,7 +40,7 @@
           </select>
         </div>
       </header>
-      <main class="app-content" :class="{ 'no-pad': isDesigner }">
+      <main class="app-content" :class="{ 'no-pad': isFullscreen }">
         <router-view />
       </main>
     </div>
@@ -65,8 +65,11 @@ const menus = [
 ]
 
 const isDesigner = computed(() => route.name === 'designer')
+// 设计器与纯预览页都走全屏工作区：隐藏侧边栏与顶栏
+const isFullscreen = computed(() => isDesigner.value || route.name === 'preview')
 const currentTitle = computed(() => {
   if (route.name === 'designer') return '报表设计器'
+  if (route.name === 'preview') return '报表预览'
   const m = menus.find((x) => x.path === route.path)
   return m ? m.label : '薇轩报表'
 })

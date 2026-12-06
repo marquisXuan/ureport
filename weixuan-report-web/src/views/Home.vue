@@ -247,7 +247,7 @@ async function loadReports() {
           categoryName: f.categoryName || '',
           updateText: formatDate(f.updateDate),
           providerName: p.name || prefix,
-          builtin: false
+          builtin: f.reportType === 'builtin'
         })
       }
     }

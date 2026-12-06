@@ -12,7 +12,8 @@ import com.weixuan.reports.utils.ApiClient;
  * 按约定名称从「数据集管理」读取 API 数据集并发起请求。
  *
  * <p>数据集可以只覆盖 URL / 方法 / 请求体 / JSON 路径，其余配置继承所属 API 数据源；
- * URL、请求头、请求体中支持 ${参数名} 占位符。</p>
+ * URL、请求头、请求体中支持 ${参数名} 占位符。
+ * GET 会把参数 Map 中尚未写入 URL 的项追加为查询串。</p>
  *
  * @author weixuan
  */

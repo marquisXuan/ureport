@@ -120,7 +120,7 @@
                 <input v-model="form.url" class="code-input" placeholder="https://api.example.com/data?dept=${dept}" @blur="form.url = form.url.trim()" />
               </div>
             </div>
-            <p class="de-hint" style="margin-top:-6px;margin-bottom:12px">参数用 <code>${参数名}</code> 占位，如 <code>?dept=${dept}</code>，可在预览时从 URL 传入</p>
+            <p class="de-hint" style="margin-top:-6px;margin-bottom:12px">GET 会把报表查询参数整份放到查询串上，接口用 <code>@RequestParam Map</code> 接收即可。路径片段仍用 <code>${参数名}</code>，如 <code>/item/${id}</code></p>
 
             <!-- 请求信息（可折叠） -->
             <details class="de-fold">

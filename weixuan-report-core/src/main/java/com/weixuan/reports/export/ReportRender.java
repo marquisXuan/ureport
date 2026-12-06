@@ -105,6 +105,24 @@ public class ReportRender implements ApplicationContextAware{
 		for(ReportProvider provider:reportProviders){
 			if(file.startsWith(provider.getPrefix())){
 				inputStream=provider.loadReport(file);
+				if(inputStream!=null){
+					break;
+				}
+			}
+		}
+		if(inputStream==null){
+			// 未命中任何 Provider 前缀：兼容未带前缀的报表名（如页面直接录入的“文件目录.weixuan.xml”）。
+			// DatabaseReportProvider / ClasspathReportProvider 的 strip() 本身就接受裸名称，
+			// 这里依次尝试各 Provider，命中即返回；不支持的 Provider 返回 null 或抛异常，均跳过。
+			for(ReportProvider provider:reportProviders){
+				try{
+					inputStream=provider.loadReport(file);
+				}catch(Exception ignore){
+					inputStream=null;
+				}
+				if(inputStream!=null){
+					break;
+				}
 			}
 		}
 		if(inputStream==null){

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
 import Designer from '../views/Designer.vue'
+import Preview from '../views/Preview.vue'
 import DatasourceManage from '../views/DatasourceManage.vue'
 import DatasetManage from '../views/DatasetManage.vue'
 import TemplateManage from '../views/TemplateManage.vue'
@@ -11,6 +12,8 @@ const routes = [
   { path: '/dataset', name: 'dataset', component: DatasetManage, meta: { title: '数据集管理' } },
   { path: '/template', name: 'template', component: TemplateManage, meta: { title: '预置模板' } },
   { path: '/designer', name: 'designer', component: Designer, meta: { title: '报表设计器' } },
+  // 纯预览页：业务系统“打印/预览”直接打开这里，只渲染报表 HTML，不加载设计器
+  { path: '/preview', name: 'preview', component: Preview, meta: { title: '报表预览' } },
   // 入口控制器会重定向到 /<base>/index.html；直接落到该地址时回到首页，避免空白页
   { path: '/index.html', redirect: '/' }
 ]

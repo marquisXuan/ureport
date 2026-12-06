@@ -117,8 +117,8 @@
                 </select>
               </div>
               <div class="prop-field span-2">
-                <label>API 地址 <em>*</em> <span class="label-tip">支持 ${参数} —— 从报表 URL 获取</span></label>
-                <input v-model="form.url" class="code-input" placeholder="http://api.example.com/orders?dept=${dept}" />
+                <label>API 地址 <em>*</em> <span class="label-tip">GET 会附带报表查询参数；路径里可用 ${参数}</span></label>
+                <input v-model="form.url" class="code-input" placeholder="http://api.example.com/orders" />
               </div>
               <div class="prop-field span-2">
                 <label>URL 参数（报表 URL 中可传入）</label>

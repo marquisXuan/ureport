@@ -12,7 +12,8 @@ import com.weixuan.reports.utils.ApiClient;
 
 /**
  * API 数据源定义：通过 HTTP 接口取数，返回 JSON 数组转换为 Dataset。
- * URL / 请求头 / 请求体均支持 ${参数名} 占位符，参数来自报表 URL 查询串。
+ * URL / 请求头 / 请求体均支持 ${参数名} 占位符。
+ * GET 还会把报表参数 Map 中尚未写入 URL 的项追加为查询串。
  *
  * @author weixuan
  */

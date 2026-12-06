@@ -1,13 +1,17 @@
 package com.weixuan.reports.utils;
 
-import java.io.UnsupportedEncodingException;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.springframework.web.util.UriComponentsBuilder;
 
 import org.codehaus.jackson.map.ObjectMapper;
 import org.springframework.http.HttpEntity;
@@ -22,7 +26,9 @@ import org.springframework.web.client.RestTemplate;
 
 /**
  * API 数据源 HTTP 客户端。
- * - URL / 请求头 / 请求体中的 ${参数名} 用报表 URL 查询参数替换
+ * - URL / 请求头 / 请求体中的 ${参数名} 用报表参数替换（适合写进路径）
+ * - GET / HEAD / DELETE 会把尚未写入 URL 的参数整份追加为查询串，
+ *   查询接口用 {@code @RequestParam Map} 接收后即可自行封装条件
  * - 响应 JSON（数组，或 jsonPath 指定的数组）转换为 List&lt;Map&gt;
  *
  * @author weixuan
@@ -61,7 +67,6 @@ public final class ApiClient {
             throw new IllegalArgumentException("API URL 不能为空");
         }
         Map<String, Object> params = parameters == null ? new HashMap<String, Object>() : parameters;
-        String realUrl = resolveUrl(replace(url, params));
         String realBody = body == null ? null : replace(body, params);
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -81,6 +86,11 @@ public final class ApiClient {
         httpHeaders.setAccept(java.util.Arrays.asList(MediaType.APPLICATION_JSON, MediaType.ALL));
 
         String m = (method == null || method.trim().length() == 0) ? "GET" : method.trim().toUpperCase();
+        String realUrl = resolveUrl(replace(url, params));
+        if (isQueryMethod(m)) {
+            realUrl = appendQueryParams(realUrl, params, placeholderKeys(url, body, headerValues(headers)));
+        }
+        URI uri = toUri(realUrl);
         ResponseEntity<String> resp;
         if ("POST".equals(m) && isFormContentType(ct)) {
             // 表单提交：body 按 key=value&key2=value2 解析
@@ -92,10 +102,10 @@ public final class ApiClient {
                 }
             }
             httpHeaders.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-            resp = rest.exchange(realUrl, HttpMethod.POST, new HttpEntity<MultiValueMap<String, String>>(form, httpHeaders), String.class);
+            resp = rest.exchange(uri, HttpMethod.POST, new HttpEntity<MultiValueMap<String, String>>(form, httpHeaders), String.class);
         } else {
             HttpEntity<String> entity = new HttpEntity<String>(realBody, httpHeaders);
-            resp = rest.exchange(realUrl, HttpMethod.valueOf(m), entity, String.class);
+            resp = rest.exchange(uri, HttpMethod.valueOf(m), entity, String.class);
         }
 
         String json = resp.getBody();
@@ -117,7 +127,7 @@ public final class ApiClient {
             String key = matcher.group(1).trim();
             Object val = params.get(key);
             String text = val == null ? "" : String.valueOf(val);
-            try { text = URLEncoder.encode(text, "UTF-8"); } catch (Exception ignore) { }
+            text = encode(text);
             matcher.appendReplacement(sb, Matcher.quoteReplacement(text));
         }
         matcher.appendTail(sb);
@@ -158,6 +168,82 @@ public final class ApiClient {
             }
         }
         return cur;
+    }
+
+    /** GET 一类没有请求体，未写入 URL 的参数追加到查询串，供对端 {@code @RequestParam Map} 接收。 */
+    private static boolean isQueryMethod(String method) {
+        return "GET".equals(method) || "HEAD".equals(method) || "DELETE".equals(method);
+    }
+
+    private static String appendQueryParams(String url, Map<String, Object> params, Set<String> usedKeys) {
+        if (url == null || params == null || params.isEmpty()) return url;
+        StringBuilder query = new StringBuilder();
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            String key = entry.getKey();
+            if (key == null || key.length() == 0 || key.charAt(0) == '_') continue;
+            if (usedKeys != null && usedKeys.contains(key)) continue;
+            if (queryContains(url, key)) continue;
+            Object value = entry.getValue();
+            if (value == null || value instanceof Map || value instanceof Iterable) continue;
+            if (query.length() > 0) query.append('&');
+            query.append(encode(key)).append('=').append(encode(String.valueOf(value)));
+        }
+        if (query.length() == 0) return url;
+        int hash = url.indexOf('#');
+        String fragment = hash >= 0 ? url.substring(hash) : "";
+        String base = hash >= 0 ? url.substring(0, hash) : url;
+        return base + (base.indexOf('?') >= 0 ? '&' : '?') + query + fragment;
+    }
+
+    private static boolean queryContains(String url, String key) {
+        int q = url.indexOf('?');
+        if (q < 0) return false;
+        String query = url.substring(q + 1);
+        int hash = query.indexOf('#');
+        if (hash >= 0) query = query.substring(0, hash);
+        String encoded = encode(key);
+        for (String pair : query.split("&")) {
+            if (pair.length() == 0) continue;
+            int i = pair.indexOf('=');
+            String name = i >= 0 ? pair.substring(0, i) : pair;
+            if (name.equals(encoded) || name.equals(key)) return true;
+        }
+        return false;
+    }
+
+    private static Set<String> placeholderKeys(String... texts) {
+        Set<String> keys = new HashSet<String>();
+        if (texts == null) return keys;
+        for (String text : texts) {
+            if (text == null) continue;
+            Matcher matcher = PARAM.matcher(text);
+            while (matcher.find()) keys.add(matcher.group(1).trim());
+        }
+        return keys;
+    }
+
+    private static String headerValues(Map<String, String> headers) {
+        if (headers == null || headers.isEmpty()) return null;
+        StringBuilder builder = new StringBuilder();
+        for (String value : headers.values()) {
+            if (value != null) builder.append(value).append('\n');
+        }
+        return builder.toString();
+    }
+
+    /** 地址里的查询值已经编码过，按已编码 URI 发出，避免再编码一次。 */
+    private static URI toUri(String url) {
+        try {
+            return UriComponentsBuilder.fromUriString(url).build(true).toUri();
+        } catch (RuntimeException ex) {
+            return UriComponentsBuilder.fromUriString(url).build().encode().toUri();
+        }
+    }
+
+    private static String encode(String text) {
+        if (text == null) return "";
+        try { return URLEncoder.encode(text, "UTF-8"); }
+        catch (Exception e) { return text; }
     }
 
     private static boolean isFormContentType(MediaType ct) {

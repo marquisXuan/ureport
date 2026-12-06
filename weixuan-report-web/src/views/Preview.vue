@@ -2,8 +2,8 @@
   <div class="preview-page">
     <div class="preview-toolbar">
       <div class="preview-info">
-        <span class="preview-title">报表预览</span>
-        <span class="preview-file" v-if="file">{{ file }}</span>
+        <span class="preview-title">{{ title }}</span>
+        <span class="preview-file" v-if="displayFile">{{ displayFile }}</span>
       </div>
       <div class="preview-actions">
         <button class="btn" @click="reload">↻ 刷新</button>
@@ -14,7 +14,7 @@
         <button class="btn" @click="exportFile('excel')">📗 Excel</button>
         <button class="btn" @click="exportFile('excel97')">📙 Excel97</button>
         <span class="toolbar-sep"></span>
-        <button class="btn" @click="$router.push('/designer')">← 返回设计器</button>
+        <button class="btn" @click="closeWindow">✕ 关闭</button>
       </div>
     </div>
 
@@ -37,7 +37,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
 
@@ -53,6 +53,14 @@ const page = ref(1)
 const pageCount = ref(1)
 const hasContent = ref(false)
 let params = {}
+// 标题优先取宿主传入的 name/_n，否则从报表文件名推导（去掉 db:/classpath: 前缀与 .weixuan.xml 后缀）
+const title = computed(() => {
+  const t = route.query.name || route.query._n
+  if (t) return t
+  const f = route.query._u || ''
+  return f ? f.replace(/^[^:]+:/, '').replace(/\.weixuan\.xml$/i, '') : '报表预览'
+})
+const displayFile = computed(() => (route.query._u || '').replace(/^[^:]+:/, ''))
 let chartInstances = []
 
 onMounted(() => { load() })
@@ -146,6 +154,7 @@ function destroyCharts() {
 }
 
 function reload() { page.value = 1; load() }
+function closeWindow() { window.close() }
 function gotoPage(p) { page.value = p; load() }
 function print() { window.print() }
 function exportFile(type) {
