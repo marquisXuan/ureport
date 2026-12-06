@@ -33,6 +33,16 @@ public class ArchiveDictController {
         return body;
     }
 
+    @PostMapping("/delete")
+    public Object delete(@RequestBody Map<String, Object> item) {
+        try {
+            dictionaryService.delete(item == null ? null : String.valueOf(item.get("id")));
+            return list();
+        } catch (RuntimeException e) {
+            return error(e);
+        }
+    }
+
     @PostMapping("/save")
     public Object save(@RequestBody Map<String, Object> item) {
         try {

@@ -153,7 +153,7 @@ public class MetaStoreService {
         return out;
     }
 
-    /** 保存一条字典配置（id 为 secrecyLevel / secrecyPeriod / retentionPeriod） */
+    /** 保存一条字典配置。编码由页面传入，不限于预置的三本。 */
     public Map<String, Object> saveDict(Map<String, Object> item) {
         if (item.get("id") == null || String.valueOf(item.get("id")).trim().length() == 0) {
             throw new IllegalArgumentException("字典编码不能为空");
@@ -166,6 +166,17 @@ public class MetaStoreService {
             return item;
         }
         return save(DICT_FILE, item);
+    }
+
+    public void deleteDict(String id) {
+        if (id == null || id.trim().length() == 0) {
+            throw new IllegalArgumentException("字典编码不能为空");
+        }
+        if (dictTableAvailable()) {
+            dbStore.deleteMeta(TABLE_DICT, id);
+            return;
+        }
+        delete(DICT_FILE, id);
     }
 
     private boolean dictTableAvailable() {

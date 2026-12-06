@@ -59,6 +59,7 @@ export const api = {
 
   listDicts: () => http.get('/meta/dict'),
   saveDict: (item) => http.post('/meta/dict/save', item),
+  deleteDict: (id) => http.post('/meta/dict/delete', { id }),
   testDict: (item) => http.post('/meta/dict/test', item),
   listDictTypes: (item) => http.post('/meta/dict/types', item),
 

@@ -2,7 +2,7 @@
   <div class="mgmt-page">
     <div class="page-heading">
       <h1>字典配置</h1>
-      <p>密级、保密期限、保管期限按字典显示。可以本地维护，也可以读取数据库里的类型表和值表。</p>
+      <p>一本字典对应数据里的一个字段。密级、保密期限、保管期限是预置的，归档状态这类再点「新增字典」。</p>
     </div>
 
     <div class="mgmt-body">
@@ -10,11 +10,21 @@
         已检测到外部字典实现。报表预览会优先使用外部系统返回的字典；外部系统未接管的字典，仍按本页配置转换。
       </div>
 
+      <div class="dict-toolbar">
+        <button class="hp-btn primary" @click="startCreate" :disabled="hasDraft">＋ 新增字典</button>
+      </div>
+
       <div class="dict-stack">
-        <section v-for="dict in dicts" :key="dict.id" class="mgmt-panel">
+        <section v-for="dict in dicts" :key="dict._draft ? 'draft' : dict.id" class="mgmt-panel">
           <div class="dict-card-head">
-            <h2>{{ dict.name }}</h2>
-            <span class="dict-field">{{ dict.id }}</span>
+            <template v-if="dict._draft">
+              <input v-model="dict.name" class="dict-name-input" placeholder="名称，如归档状态" />
+              <input v-model="dict.id" class="code-input dict-code-input" placeholder="编码，如 archiveStatus" />
+            </template>
+            <template v-else>
+              <h2>{{ dict.name }}</h2>
+              <span class="dict-field">{{ dict.id }}<template v-if="dict.builtin"> · 预置</template></span>
+            </template>
           </div>
           <p class="dict-desc">
             {{ dict.description }}
@@ -117,13 +127,15 @@
             </div>
 
             <div class="dict-actions dict-foot">
-              <button v-if="dict.source === 'table'" class="hp-btn" @click="loadTypes(dict)" :disabled="testingId === dict.id">读取类型</button>
-              <button v-if="dict.source === 'table'" class="hp-btn" @click="test(dict)" :disabled="testingId === dict.id">
-                {{ testingId === dict.id ? '读取中…' : '测试读取' }}
+              <button v-if="dict._draft" class="hp-link" @click="cancelDraft">取消</button>
+              <button v-else-if="!dict.builtin" class="hp-link danger" @click="removeDict(dict)">删除字典</button>
+              <button v-if="dict.source === 'table'" class="hp-btn" @click="loadTypes(dict)" :disabled="testingId === cardKey(dict)">读取类型</button>
+              <button v-if="dict.source === 'table'" class="hp-btn" @click="test(dict)" :disabled="testingId === cardKey(dict)">
+                {{ testingId === cardKey(dict) ? '读取中…' : '测试读取' }}
               </button>
               <div class="hp-toolbar-spacer"></div>
-              <button class="hp-btn primary" @click="save(dict)" :disabled="savingId === dict.id">
-                {{ savingId === dict.id ? '保存中…' : '保存' }}
+              <button class="hp-btn primary" @click="save(dict)" :disabled="savingId === cardKey(dict)">
+                {{ savingId === cardKey(dict) ? '保存中…' : '保存' }}
               </button>
             </div>
           </div>
@@ -131,8 +143,8 @@
       </div>
 
       <div class="tpl-hint dict-footnote">
-        文件目录、卷内目录、盒内目录、备考表、脊背签、面签里的这三个字段都会按这里转换。
-        字典是类型表加值表时，类型编码写在值表的类型列上，例如类型表 <b>sys_dict_type</b>、值表 <b>sys_dict_data</b>。
+        字典编码要和数据里的字段名一致。预置的密级是 <b>secrecyLevel</b>，新增「归档状态」时编码就填数据里的字段名。
+        选「字典表」时，类型表和值表仍按类型编码取值，例如 <b>sys_dict_type</b>、<b>sys_dict_data</b>。
       </div>
     </div>
 
@@ -154,6 +166,7 @@ const typeOptions = ref({})
 const toast = ref('')
 
 const dbDatasources = computed(() => datasources.value.filter((item) => item.type !== 'api'))
+const hasDraft = computed(() => dicts.value.some((item) => item._draft))
 
 function normalize(item) {
   const items = Array.isArray(item.items)
@@ -166,6 +179,7 @@ function normalize(item) {
     id: item.id,
     name: item.name || '',
     description: item.description || '',
+    builtin: !!item.builtin,
     source: item.source === 'table' ? 'table' : 'local',
     items,
     datasourceId: item.datasourceId || '',
@@ -218,6 +232,36 @@ async function loadAll() {
   }
 }
 
+function cardKey(dict) {
+  return dict._draft ? 'draft' : dict.id
+}
+
+function startCreate() {
+  if (hasDraft.value) return
+  dicts.value.push({
+    id: '',
+    name: '',
+    _draft: true,
+    builtin: false,
+    description: '数据里与这个编码同名的字段，会按这里的条目换成名称。',
+    source: 'local',
+    items: [],
+    datasourceId: '',
+    typeTable: '',
+    typeCodeColumn: '',
+    typeNameColumn: '',
+    typeCode: '',
+    valueTable: '',
+    valueTypeColumn: '',
+    codeColumn: '',
+    labelColumn: ''
+  })
+}
+
+function cancelDraft() {
+  dicts.value = dicts.value.filter((item) => !item._draft)
+}
+
 function addItem(dict) {
   dict.items.push({ code: '', label: '' })
 }
@@ -227,7 +271,7 @@ function removeItem(dict, index) {
 }
 
 async function save(dict) {
-  savingId.value = dict.id
+  savingId.value = cardKey(dict)
   try {
     const resp = await api.saveDict(payload(dict))
     const data = resp.data || {}
@@ -235,8 +279,12 @@ async function save(dict) {
       notify('保存失败：' + data.error)
       return
     }
-    const index = dicts.value.findIndex((item) => item.id === dict.id)
-    if (index >= 0) dicts.value[index] = normalize(data)
+    if (dict._draft) {
+      await loadAll()
+    } else {
+      const index = dicts.value.findIndex((item) => item.id === dict.id)
+      if (index >= 0) dicts.value[index] = normalize(data)
+    }
     tests.value = { ...tests.value, [dict.id]: null }
     notify('✓ 已保存「' + dict.name + '」')
   } catch (e) {
@@ -246,8 +294,24 @@ async function save(dict) {
   }
 }
 
+async function removeDict(dict) {
+  if (!window.confirm('删除字典「' + (dict.name || dict.id) + '」？报表里这个字段会恢复成原始编码。')) return
+  try {
+    const resp = await api.deleteDict(dict.id)
+    const data = resp.data || {}
+    if (data.error) {
+      notify('删除失败：' + data.error)
+      return
+    }
+    dicts.value = (data.items || []).map(normalize)
+    notify('✓ 已删除「' + (dict.name || dict.id) + '」')
+  } catch (e) {
+    notify('删除失败：' + (e.message || e))
+  }
+}
+
 async function loadTypes(dict) {
-  testingId.value = dict.id
+  testingId.value = cardKey(dict)
   try {
     const resp = await api.listDictTypes(payload(dict))
     const data = resp.data || {}
@@ -269,7 +333,7 @@ async function loadTypes(dict) {
 }
 
 async function test(dict) {
-  testingId.value = dict.id
+  testingId.value = cardKey(dict)
   try {
     const resp = await api.testDict(payload(dict))
     const data = resp.data || {}

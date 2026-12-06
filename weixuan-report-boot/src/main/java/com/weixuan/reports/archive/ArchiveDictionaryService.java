@@ -17,11 +17,12 @@ import com.weixuan.reports.service.MetaStoreService;
 import com.weixuan.reports.service.dto.ConnectionParam;
 
 /**
- * 密级、保管期限、保密期限的字典解析。
+ * 字典解析。预置密级、保密期限、保管期限，页面上还可以继续加，例如归档状态。
  *
  * <p>渲染前把编码换成名称。顺序是：外部 {@link ArchiveDictionaryProvider}，
  * 然后是字典配置里指定的类型表和值表，再然后是外部接口，最后才是本地维护的条目。
- * 对不上的值保持原样，已经是中文名称的演示数据不会被改掉。</p>
+ * 对不上的值保持原样，已经是中文名称的演示数据不会被改掉。
+ * 哪本字典换哪个字段，看字典编码：编码和数据集字段名相同才会替换。</p>
  *
  * @author weixuan
  */
@@ -65,28 +66,30 @@ public class ArchiveDictionaryService {
         return !providers.isEmpty();
     }
 
-    /** 字典配置页使用的三份字典，未保存过的用默认空条目补齐。 */
+    /** 配置页上的字典：三本预置的在前，之后是页面上新增的。 */
     public List<Map<String, Object>> listForEdit() {
         List<Map<String, Object>> stored = metaStore.listDicts();
         List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
         for (DictDef def : DEFS) {
-            Map<String, Object> merged = def.base();
-            Map<String, Object> saved = findStored(stored, def.id);
-            if (saved != null) {
-                merged.putAll(saved);
+            out.add(present(def, findStored(stored, def.id)));
+        }
+        if (stored != null) {
+            for (Map<String, Object> item : stored) {
+                if (item == null || findDef(str(item.get("id"))) != null) {
+                    continue;
+                }
+                out.add(present(null, item));
             }
-            merged.put("id", def.id);
-            merged.put("name", def.name);
-            merged.put("description", def.description);
-            if (!(merged.get("items") instanceof List)) {
-                merged.put("items", new ArrayList<Object>());
-            }
-            if (isBlank(str(merged.get("source")))) {
-                merged.put("source", "local");
-            }
-            out.add(merged);
         }
         return out;
+    }
+
+    public void delete(String id) {
+        String code = dictCode(id);
+        if (findDef(code) != null) {
+            throw new IllegalArgumentException("预置字典不能删除");
+        }
+        metaStore.deleteDict(code);
     }
 
     public Map<String, Object> save(Map<String, Object> item) {
@@ -136,21 +139,23 @@ public class ArchiveDictionaryService {
         if (rows == null || rows.isEmpty()) {
             return;
         }
+        List<Map<String, Object>> dicts = listForEdit();
         Map<String, Map<String, String>> labels = new LinkedHashMap<String, Map<String, String>>();
-        for (DictDef def : DEFS) {
+        for (Map<String, Object> dict : dicts) {
+            String id = str(dict.get("id"));
             try {
-                labels.put(def.id, resolve(def.id, null, parameters, false));
+                labels.put(id, resolve(id, null, parameters, false));
             } catch (Exception e) {
-                LOG.warn("字典 [{}] 加载失败，报表保留原始编码：{}", def.name, e.getMessage());
-                labels.put(def.id, new LinkedHashMap<String, String>());
+                LOG.warn("字典 [{}] 加载失败，报表保留原始编码：{}", str(dict.get("name")), e.getMessage());
+                labels.put(id, new LinkedHashMap<String, String>());
             }
         }
         for (Map<String, Object> row : rows) {
             if (row == null) {
                 continue;
             }
-            for (DictDef def : DEFS) {
-                translate(row, def.id, labels.get(def.id));
+            for (Map<String, Object> dict : dicts) {
+                translate(row, str(dict.get("id")), labels.get(str(dict.get("id"))));
             }
         }
     }
@@ -422,15 +427,50 @@ public class ArchiveDictionaryService {
         if (saved != null) {
             return saved;
         }
-        DictDef def = requireDef(dictCode);
-        return def.base();
+        DictDef def = findDef(dictCode);
+        if (def != null) {
+            return def.base();
+        }
+        return emptyBase(dictCode, dictCode);
+    }
+
+    private Map<String, Object> present(DictDef preset, Map<String, Object> saved) {
+        Map<String, Object> merged = preset != null
+                ? preset.base()
+                : emptyBase(str(saved.get("id")), str(saved.get("name")));
+        if (saved != null) {
+            merged.putAll(saved);
+        }
+        String id = preset != null ? preset.id : dictCode(str(merged.get("id")));
+        merged.put("id", id);
+        merged.put("builtin", Boolean.valueOf(preset != null));
+        if (isBlank(str(merged.get("name")))) {
+            merged.put("name", preset != null ? preset.name : id);
+        }
+        if (isBlank(str(merged.get("description")))) {
+            merged.put("description", preset != null
+                    ? preset.description
+                    : "数据里与这个编码同名的字段，会按这里的条目换成名称。");
+        }
+        if (!(merged.get("items") instanceof List)) {
+            merged.put("items", new ArrayList<Object>());
+        }
+        if (isBlank(str(merged.get("source")))) {
+            merged.put("source", "local");
+        }
+        return merged;
     }
 
     private Map<String, Object> sanitize(Map<String, Object> item) {
         if (item == null) {
             throw new IllegalArgumentException("字典配置不能为空");
         }
-        DictDef def = requireDef(str(item.get("id")));
+        String id = dictCode(str(item.get("id")));
+        String name = blankToNull(str(item.get("name")));
+        if (name == null) {
+            throw new IllegalArgumentException("请填写字典名称");
+        }
+        DictDef def = findDef(id);
         String rawSource = str(item.get("source"));
         String source = "table".equalsIgnoreCase(rawSource) ? "table"
                 : ("api".equalsIgnoreCase(rawSource) ? "api" : "local");
@@ -456,7 +496,9 @@ public class ArchiveDictionaryService {
                 && isBlank(str(item.get("url")))) {
             throw new IllegalArgumentException("外部接口需要填写地址，或选择 API 数据源 / 数据集");
         }
-        Map<String, Object> clean = def.base();
+        Map<String, Object> clean = def != null ? def.base() : emptyBase(id, name);
+        clean.put("id", id);
+        clean.put("name", name);
         clean.put("source", source);
         clean.put("items", cleanItems(item.get("items")));
         clean.put("datasourceId", blankToEmpty(str(item.get("datasourceId"))));
@@ -634,13 +676,34 @@ public class ArchiveDictionaryService {
         return null;
     }
 
-    private static DictDef requireDef(String id) {
+    private static DictDef findDef(String id) {
+        if (id == null) {
+            return null;
+        }
         for (DictDef def : DEFS) {
             if (def.id.equals(id)) {
                 return def;
             }
         }
-        throw new IllegalArgumentException("只能配置密级、保密期限、保管期限");
+        return null;
+    }
+
+    /** 字典编码同时是数据集字段名，所以和字段名用同一套字符。 */
+    private static String dictCode(String raw) {
+        if (isBlank(raw)) {
+            throw new IllegalArgumentException("请填写字典编码");
+        }
+        String text = raw.trim();
+        if (!IDENTIFIER.matcher(text).matches()) {
+            throw new IllegalArgumentException("字典编码只能包含字母、数字和下划线，并且以字母开头");
+        }
+        return text;
+    }
+
+    private static Map<String, Object> emptyBase(String id, String name) {
+        DictDef blank = new DictDef(id, name == null ? id : name,
+                "数据里与这个编码同名的字段，会按这里的条目换成名称。");
+        return blank.base();
     }
 
     private static String dictName(String id) {

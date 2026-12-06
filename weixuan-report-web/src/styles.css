@@ -1275,6 +1275,9 @@ a { color: inherit; text-decoration: none; }
 .type-radio-group input { accent-color: var(--primary); }
 
 /* ============ 字典配置 ============ */
+.dict-toolbar { margin-bottom: 16px; }
+.dict-name-input { width: 220px; }
+.dict-code-input { width: 220px; }
 .dict-stack { display: flex; flex-direction: column; gap: 16px; }
 .dict-banner { margin-bottom: 16px; }
 .dict-footnote { margin-top: 16px; }

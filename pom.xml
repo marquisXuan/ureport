@@ -24,12 +24,19 @@
         <module>weixuan-report-starter</module>
     </modules>
 
-    <!-- NAS Nexus，经澳利奇 182.92.157.104:8081 访问。账号写在本机 ~/.m2/settings.xml，不要写进 pom。 -->
+    <!--
+      NAS Nexus 地址由 profile 决定：
+        -P public（默认）：经公网 182.92.157.104:8081 访问，在外面用
+        -P lan           ：经局域网 192.168.231.34:8081 访问，在家用
+      账号写在本机 ~/.m2/settings.xml，不要写进 pom。
+      注意：~/.m2/settings.xml 里的 mirror 也会覆写仓库地址，
+      请用根目录 ./package.sh 打包（它会按所选 profile 临时切换 mirror）。
+    -->
     <repositories>
         <repository>
-            <id>nexus</id>
+            <id>${nexus.repo.id}</id>
             <name>Nexus maven-public</name>
-            <url>http://182.92.157.104:8081/repository/maven-public/</url>
+            <url>http://${nexus.host}:8081/repository/maven-public/</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -40,9 +47,9 @@
     </repositories>
     <pluginRepositories>
         <pluginRepository>
-            <id>nexus</id>
+            <id>${nexus.repo.id}</id>
             <name>Nexus maven-public</name>
-            <url>http://182.92.157.104:8081/repository/maven-public/</url>
+            <url>http://${nexus.host}:8081/repository/maven-public/</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -55,12 +62,12 @@
         <repository>
             <id>nexus-releases</id>
             <name>Nexus releases</name>
-            <url>http://182.92.157.104:8081/repository/maven-releases/</url>
+            <url>http://${nexus.host}:8081/repository/maven-releases/</url>
         </repository>
         <snapshotRepository>
             <id>nexus-snapshots</id>
             <name>Nexus snapshots</name>
-            <url>http://182.92.157.104:8081/repository/maven-snapshots/</url>
+            <url>http://${nexus.host}:8081/repository/maven-snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
 
@@ -70,6 +77,10 @@
         <maven.compiler.target>1.8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <weixuan.version>${project.version}</weixuan.version>
+        <!-- 默认公网；-P lan 时由 profile 覆盖为局域网地址 -->
+        <nexus.host>182.92.157.104</nexus.host>
+        <!-- 仓库 id 随 profile 切换，settings.xml 的 mirror 对这两个 id 放行 -->
+        <nexus.repo.id>nexus-public</nexus.repo.id>
     </properties>
 
     <dependencyManagement>
@@ -115,4 +126,30 @@
             </resource>
         </resources>
     </build>
+
+    <!--
+      打包时按网络位置选择：
+        ./package.sh public  或  ./package.sh lan（不带参数则交互选择）
+      直接执行 mvn 时默认走 public；显式 -P lan 只切换 pom 里的仓库地址，
+      mirror 由 package.sh 负责同步，否则本机 ~/.m2/settings.xml 仍会指向公网。
+    -->
+    <profiles>
+        <profile>
+            <id>public</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <properties>
+                <nexus.host>182.92.157.104</nexus.host>
+                <nexus.repo.id>nexus-public</nexus.repo.id>
+            </properties>
+        </profile>
+        <profile>
+            <id>lan</id>
+            <properties>
+                <nexus.host>192.168.231.34</nexus.host>
+                <nexus.repo.id>nexus-lan</nexus.repo.id>
+            </properties>
+        </profile>
+    </profiles>
 </project>

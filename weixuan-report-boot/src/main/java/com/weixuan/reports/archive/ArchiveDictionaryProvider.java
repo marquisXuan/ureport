@@ -17,8 +17,8 @@ public interface ArchiveDictionaryProvider {
     /**
      * 加载一份档案字典。
      *
-     * @param dictCode   {@code secrecyLevel} 密级、{@code secrecyPeriod} 保密期限、
-     *                   {@code retentionPeriod} 保管期限
+     * @param dictCode   字典配置页上的编码。预置的是 {@code secrecyLevel}、{@code secrecyPeriod}、
+     *                   {@code retentionPeriod}，页面上新增的字典用它自己的编码
      * @param parameters 本次报表的查询参数。外部字典若按门类或全宗区分，可从这里读取
      * @return 编码到显示名称。返回 {@code null} 表示不接管该字典，继续使用字典配置；
      *         返回空 Map 表示已经接管、但当前没有条目，不再回退到本地配置
