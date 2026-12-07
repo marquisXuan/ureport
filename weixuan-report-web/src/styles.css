@@ -1359,7 +1359,16 @@ a { color: inherit; text-decoration: none; }
   font-size: 12px;
 }
 .dict-toolbar { padding-top: 10px; padding-bottom: 10px; }
-.dict-toolbar .hp-search input { width: 168px; height: 32px; }
+.dict-toolbar .hp-search { height: 32px; }
+.dict-toolbar .hp-search input {
+  width: 180px;
+  height: 32px;
+  border: 1px solid var(--hp-border);
+  border-radius: 5px;
+  font-size: 13px;
+  background: #fff;
+}
+.dict-toolbar .hp-btn.small { height: 32px; }
 .dict-page .hp-btn.success {
   background: #16a34a;
   border-color: #16a34a;

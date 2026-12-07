@@ -2,7 +2,7 @@
   <div class="mgmt-page dict-page">
     <div class="page-heading">
       <h1>字典配置</h1>
-      <p>左边选字典，右边维护编码和名称。操作里的「关联」可以选表名和数据，多本字典也可以关联同一张表。设计器里把字段类型选成「字典」后，报表会按这里的条目把编码换成名称。字段没有单独指定时，只有字段名和字典编码相同才会自动替换。</p>
+      <p>左边选字典。关联用来指定这本字典是哪一个类型；右侧才是报表上真正显示的编码和名称，在「关系配置」里指定从哪张表取值。值表可以和类型是同一张表，也可以是另一张表。</p>
     </div>
 
     <div class="dict-split">
@@ -42,7 +42,7 @@
                 <td>
                   <b>{{ dict.name }}</b>
                   <span v-if="dict.builtin" class="hp-type-tag">预置</span>
-                  <span v-if="dict.source === 'table' && dict.valueTable" class="hp-type-tag dict-link-tag">{{ dict.valueTable }}</span>
+                  <span v-if="typeTag(dict)" class="hp-type-tag dict-link-tag">{{ typeTag(dict) }}</span>
                 </td>
                 <td class="mono-cell">{{ dict.id }}</td>
                 <td class="col-count">{{ itemCount(dict) }}</td>
@@ -66,7 +66,8 @@
           <span>字典条目</span>
           <span v-if="selected" class="dict-current">{{ selected.name }}</span>
           <span v-if="selected" class="mono-cell">{{ selected.id }}</span>
-          <span v-if="linked" class="dict-current dict-link-tag">来自 {{ selected.valueTable }}</span>
+          <span v-if="linked" class="dict-current dict-link-tag">来自 {{ selected.valueTable }}<template v-if="selected.valueTypeColumn && selected.typeCode"> · {{ selected.valueTypeColumn }} = {{ selected.typeCode }}</template></span>
+          <span v-else-if="typeBound" class="dict-current dict-link-tag">待配置取值</span>
         </div>
         <div class="mgmt-toolbar dict-toolbar">
           <div class="hp-search">
@@ -74,6 +75,7 @@
           </div>
           <button v-if="itemKeyword" class="hp-btn small" @click="itemKeyword = ''">重置</button>
           <div class="hp-toolbar-spacer"></div>
+          <button class="hp-btn small" :disabled="!selected" @click="openRelation()">关系配置</button>
           <button class="hp-btn small primary" :disabled="!selected || linked" @click="openItem()">新增</button>
           <button class="hp-btn small success" :disabled="linked || checkedItems.length !== 1" @click="openItem(checkedItems[0])">修改</button>
           <button class="hp-btn small danger" :disabled="linked || !checkedItems.length" @click="removeItems(checkedItems)">删除</button>
@@ -169,7 +171,7 @@
     <div v-if="linkEditor" class="hp-modal-mask" @click.self="linkEditor = null">
       <div class="hp-modal dict-link-modal">
         <div class="hp-modal-head">
-          <span>关联「{{ linkEditor.name }}」</span>
+          <span>{{ linkEditor.purpose === 'relation' ? '取值关系「' + linkEditor.name + '」' : '关联「' + linkEditor.name + '」' }}</span>
           <button class="hp-modal-x" @click="linkEditor = null">×</button>
         </div>
         <div class="hp-modal-body">
@@ -280,7 +282,8 @@
             </section>
           </div>
           <p v-if="linkEditor.error" class="link-error">{{ linkEditor.error }}</p>
-          <p class="hp-modal-tip">表名和数据都要选。多本字典可以关联同一张表，例如密级和保管期限都选同一张表，再在右边各自选自己的数据。</p>
+          <p v-if="linkEditor.purpose === 'relation'" class="hp-modal-tip">这里决定报表上显示的编码和名称。值表可以和左侧关联的类型是同一张表，也可以是另一张表。关联列要能对上左侧选中的数据，例如 dict_type = sys_user_secret。</p>
+          <p v-else class="hp-modal-tip">表名和数据都要选。类型表只确定是哪一本字典；真正替换报表的编码和名称，在右侧「关系配置」里指定。同一张表里已经有多条显示值时，选中后会直接出现在右侧。</p>
         </div>
         <div class="hp-modal-foot">
           <button v-if="linkEditor.wasLinked" class="hp-btn danger" :disabled="saving" @click="unlinkDict">解除关联</button>
@@ -322,12 +325,21 @@ const filtered = computed(() => {
 })
 
 const selected = computed(() => dicts.value.find((item) => item.id === selectedId.value) || null)
-const linked = computed(() => !!(selected.value && selected.value.source === 'table'))
+const linked = computed(() => valueLinked(selected.value))
+const typeBound = computed(() => {
+  const dict = selected.value
+  if (!dict) return false
+  return !!(dict.typeTable || dict.typeCode || dict.typeName || isTypeTableName(dict.valueTable))
+})
 
 const displayItems = computed(() => {
   const dict = selected.value
   if (!dict) return []
-  if (dict.source === 'table' && liveState.value === 'ok') return liveItems.value
+  if (valueLinked(dict)) {
+    if (liveState.value === 'ok') return liveItems.value
+    return dict.items
+  }
+  if (dict.source === 'table' && isTypeTableName(dict.valueTable)) return []
   return dict.items
 })
 
@@ -341,10 +353,16 @@ const filteredItems = computed(() => {
 
 const itemEmptyText = computed(() => {
   if (itemKeyword.value.trim()) return '没有匹配的条目'
-  if (linked.value && liveState.value === 'loading') return '正在读取关联的数据…'
-  if (linked.value && liveState.value === 'error') return liveError.value || '关联的表暂时读不到'
-  if (linked.value) return '关联的表里没有数据'
-  return '还没有条目，点「新增」添加'
+  if (linked.value && liveState.value === 'loading') return '正在读取显示值…'
+  if (linked.value && liveState.value === 'error') return liveError.value || '取值表暂时读不到'
+  if (linked.value) return '取值表里没有数据'
+  if (typeBound.value) {
+    const hint = typeHint(selected.value)
+    return hint
+      ? '已关联类型「' + hint + '」。点「关系配置」，指定报表上的编码和名称从哪张表来。'
+      : '点「关系配置」，指定报表上的编码和名称从哪张表来。'
+  }
+  return '还没有条目，点「新增」添加，或点「关系配置」从表里取值'
 })
 
 const filteredTables = computed(() => {
@@ -418,6 +436,8 @@ function normalize(item) {
     typeTable: textOf(item.typeTable),
     typeCodeColumn: textOf(item.typeCodeColumn),
     typeNameColumn: textOf(item.typeNameColumn),
+    typeName: textOf(item.typeName),
+    relationSet: item.relationSet === true || item.relationSet === 'true',
     datasetId: textOf(item.datasetId),
     url: textOf(item.url),
     method: textOf(item.method),
@@ -438,6 +458,55 @@ function isView(type) {
   return !!type && String(type).toUpperCase().indexOf('VIEW') >= 0
 }
 
+function isTypeTableName(name) {
+  const text = String(name || '').trim().toLowerCase()
+  const leaf = text.slice(text.lastIndexOf('.') + 1)
+  return leaf.endsWith('_type') || leaf.endsWith('_dict_type') || leaf.indexOf('dict_type') >= 0
+}
+
+function valueLinked(dict) {
+  if (!dict || dict.source !== 'table' || !dict.valueTable) return false
+  if (dict.relationSet) return true
+  return !isTypeTableName(dict.valueTable)
+}
+
+function boundTypeCode(dict) {
+  if (!dict) return ''
+  if (dict.typeCode) return dict.typeCode
+  if (isTypeTableName(dict.valueTable) && dict.items.length === 1) return dict.items[0].code
+  return ''
+}
+
+function boundTypeName(dict) {
+  if (!dict) return ''
+  if (dict.typeName) return dict.typeName
+  if (isTypeTableName(dict.valueTable) && dict.items.length === 1) return dict.items[0].label
+  return ''
+}
+
+function boundTypeTable(dict) {
+  if (!dict) return ''
+  if (dict.typeTable) return dict.typeTable
+  if (isTypeTableName(dict.valueTable)) return dict.valueTable
+  return ''
+}
+
+function typeHint(dict) {
+  const name = boundTypeName(dict)
+  const code = boundTypeCode(dict)
+  if (name && code) return name + '（' + code + '）'
+  return name || code
+}
+
+function typeTag(dict) {
+  return boundTypeTable(dict) || (valueLinked(dict) ? dict.valueTable : '')
+}
+
+function suggestDataTableName(typeTable) {
+  if (!typeTable) return ''
+  return typeTable.replace(/type$/i, (token) => (token[0] === 'T' ? 'DATA' : 'data'))
+}
+
 function dictPayload(dict, items) {
   return {
     id: dict.id,
@@ -449,6 +518,8 @@ function dictPayload(dict, items) {
     typeCodeColumn: dict.typeCodeColumn || '',
     typeNameColumn: dict.typeNameColumn || '',
     typeCode: dict.typeCode || '',
+    typeName: dict.typeName || '',
+    relationSet: !!dict.relationSet,
     valueTable: dict.valueTable || '',
     valueTypeColumn: dict.valueTypeColumn || '',
     codeColumn: dict.codeColumn || '',
@@ -468,7 +539,8 @@ function dictPayload(dict, items) {
 }
 
 function itemCount(dict) {
-  if (dict.id === selectedId.value && dict.source === 'table' && liveState.value === 'ok') return liveItems.value.length
+  if (dict.id === selectedId.value && valueLinked(dict) && liveState.value === 'ok') return liveItems.value.length
+  if (!valueLinked(dict) && (dict.typeTable || dict.typeCode || isTypeTableName(dict.valueTable))) return 0
   return dict.items.length
 }
 
@@ -539,7 +611,7 @@ async function loadAll(preferId) {
 let liveToken = 0
 async function refreshLive(dict) {
   const token = ++liveToken
-  if (!dict || dict.source !== 'table') {
+  if (!valueLinked(dict)) {
     liveItems.value = []
     liveState.value = ''
     liveError.value = ''
@@ -705,36 +777,84 @@ function linkPick(dict) {
 
 function openLink(dict) {
   selectDict(dict)
-  const linkedNow = dict.source === 'table'
-  linkEditor.value = {
+  const valueOn = valueLinked(dict)
+  const typeTable = boundTypeTable(dict)
+  const table = typeTable || (valueOn ? (dict.valueTable || '') : '')
+  const sameTable = valueOn && table && dict.valueTable
+      && table.toLowerCase() === String(dict.valueTable).toLowerCase()
+  const typeCode = dict.typeCode || boundTypeCode(dict)
+  const pick = sameTable ? linkPick(dict) : (typeCode ? 'group:' + typeCode : '')
+  linkEditor.value = linkForm(dict, {
+    purpose: 'type',
+    table,
+    codeColumn: (sameTable ? dict.codeColumn : '') || dict.typeCodeColumn || '',
+    labelColumn: (sameTable ? dict.labelColumn : '') || dict.typeNameColumn || '',
+    filterColumn: sameTable ? (dict.valueTypeColumn || '') : '',
+    filterSet: sameTable && (dict.linkKind === 'all' || dict.linkKind === 'rows' || !!dict.valueTypeColumn),
+    dataPick: pick,
+    preferValue: pick.indexOf('group:') === 0 ? typeCode : '',
+    checkedCodes: sameTable && Array.isArray(dict.linkCodes) ? dict.linkCodes.slice() : [],
+    wasLinked: !!table
+  })
+  loadLinkSources()
+}
+
+function openRelation(dict) {
+  const target = dict || selected.value
+  if (!target) return
+  selectDict(target)
+  const configured = valueLinked(target)
+  const typeCode = boundTypeCode(target)
+  linkEditor.value = linkForm(target, {
+    purpose: 'relation',
+    table: configured ? (target.valueTable || '') : '',
+    suggestTable: configured ? '' : suggestDataTableName(boundTypeTable(target)),
+    codeColumn: configured ? (target.codeColumn || '') : '',
+    labelColumn: configured ? (target.labelColumn || '') : '',
+    filterColumn: configured ? (target.valueTypeColumn || '') : '',
+    filterSet: configured,
+    dataPick: configured ? linkPick(target) : '',
+    preferValue: typeCode,
+    typeCode,
+    checkedCodes: configured && Array.isArray(target.linkCodes) ? target.linkCodes.slice() : [],
+    wasLinked: configured
+  })
+  loadLinkSources()
+}
+
+function linkForm(dict, extra) {
+  return Object.assign({
     dictId: dict.id,
     name: dict.name,
+    purpose: 'type',
     datasourceId: dict.datasourceId || 'default',
     sources: [{ id: 'default', name: '项目默认数据源' }],
     tableKeyword: '',
     dataKeyword: '',
     tables: [],
-    table: linkedNow ? (dict.valueTable || '') : '',
+    table: '',
+    suggestTable: '',
     columns: [],
-    codeColumn: linkedNow ? (dict.codeColumn || '') : '',
-    labelColumn: linkedNow ? (dict.labelColumn || '') : '',
-    filterColumn: linkedNow ? (dict.valueTypeColumn || '') : '',
-    filterSet: linkedNow,
+    codeColumn: '',
+    labelColumn: '',
+    filterColumn: '',
+    filterSet: false,
     groups: [],
     rows: [],
     grouped: false,
     truncated: false,
     total: 0,
-    dataPick: linkPick(dict),
-    checkedCodes: linkedNow && Array.isArray(dict.linkCodes) ? dict.linkCodes.slice() : [],
+    dataPick: '',
+    preferValue: '',
+    typeCode: '',
+    checkedCodes: [],
     loadingTables: false,
     loadingData: false,
     tableError: '',
     dataError: '',
     error: '',
-    wasLinked: linkedNow
-  }
-  loadLinkSources()
+    wasLinked: false
+  }, extra)
 }
 
 async function loadLinkSources() {
@@ -755,7 +875,15 @@ async function loadLinkSources() {
     form.sources = [{ id: 'default', name: '项目默认数据源' }]
   }
   await loadLinkTables()
-  if (linkEditor.value && linkEditor.value.table) await loadLinkData()
+  const current = linkEditor.value
+  if (!current) return
+  const listed = (current.tables || []).find((table) => {
+    const name = table.name.toLowerCase()
+    return (current.table && name === String(current.table).toLowerCase())
+        || (!current.table && current.suggestTable && name === current.suggestTable.toLowerCase())
+  })
+  if (listed) current.table = listed.name
+  if (current.table) await loadLinkData()
 }
 
 async function changeLinkSource(id) {
@@ -813,10 +941,12 @@ function chooseTable(name) {
   form.labelColumn = ''
   form.filterColumn = ''
   form.filterSet = false
+  form.typeColumnFixed = false
   form.dataPick = ''
   form.checkedCodes = []
   form.dataKeyword = ''
   form.error = ''
+  if (form.purpose === 'relation' && form.typeCode) form.preferValue = form.typeCode
   loadLinkData()
 }
 
@@ -862,6 +992,25 @@ async function loadLinkData() {
     form.grouped = !!data.grouped
     form.truncated = !!data.truncated
     form.total = data.total || 0
+    if (form.purpose !== 'relation' && isTypeTableName(form.table) && !form.typeColumnFixed) {
+      const typeColumn = (form.columns || []).find((column) => /^(dict_type|dicttype|type_code|typecode)$/i.test(column))
+      if (typeColumn && form.codeColumn !== typeColumn) {
+        form.typeColumnFixed = true
+        form.codeColumn = typeColumn
+        const nameColumn = (form.columns || []).find((column) => /^(dict_name|dictname|dict_label|dictlabel|name)$/i.test(column))
+        if (nameColumn) form.labelColumn = nameColumn
+        form.filterColumn = typeColumn
+        form.filterSet = true
+        loadLinkData()
+        return
+      }
+    }
+    if (form.preferValue) {
+      const want = String(form.preferValue)
+      const group = (form.groups || []).find((item) => String(item.value) === want || String(item.hint) === want)
+      if (group) form.dataPick = 'group:' + group.value
+      form.preferValue = ''
+    }
   } catch (e) {
     if (token !== linkToken || linkEditor.value !== form) return
     form.dataError = e.message || String(e)
@@ -932,16 +1081,68 @@ async function saveLink() {
     typeCode = form.dataPick.slice('group:'.length)
     filterColumn = form.filterColumn
   }
+  const picked = pickedType(form)
+  const pickedCount = pickedGroupCount(form)
+  const sameTableValues = form.purpose !== 'relation' && isTypeTableName(form.table)
+      && (pickedCount > 1 || (form.dataPick === 'rows' && form.checkedCodes.length > 1))
+  if (form.purpose !== 'relation' && isTypeTableName(form.table) && !sameTableValues) {
+    if (!picked) {
+      form.error = '这是类型表，请选择一条字典。报表上的编码和名称请到右侧「关系配置」里指定'
+      return
+    }
+    const payload = dictPayload(dict, valueLinked(dict) ? dict.items : [])
+    payload.datasourceId = form.datasourceId === 'default' ? '' : form.datasourceId
+    payload.typeTable = form.table
+    payload.typeCodeColumn = form.dataPick.indexOf('group:') === 0 ? (form.filterColumn || form.codeColumn) : form.codeColumn
+    payload.typeNameColumn = form.labelColumn
+    payload.typeCode = picked.code
+    payload.typeName = picked.name
+    if (!valueLinked(dict)) {
+      payload.source = 'local'
+      payload.relationSet = false
+      payload.valueTable = ''
+      payload.codeColumn = ''
+      payload.labelColumn = ''
+      payload.valueTypeColumn = ''
+      payload.linkKind = ''
+      payload.linkCodes = []
+      payload.items = []
+    }
+    form.error = ''
+    const ok = await persist(payload, '✓ 已关联类型「' + picked.name + '」。请在右侧配置取值关系')
+    if (ok) linkEditor.value = null
+    return
+  }
+  if (form.purpose === 'relation' && linkKind === 'all') {
+    const knownType = boundTypeCode(dict)
+    const typeTable = boundTypeTable(dict)
+    if (knownType && typeTable && typeTable !== form.table) {
+      form.error = '请选择和左侧类型对应的那一组数据，例如 ' + knownType
+      return
+    }
+  }
   const payload = dictPayload(dict, dict.items)
   payload.source = 'table'
+  payload.relationSet = true
   payload.datasourceId = form.datasourceId === 'default' ? '' : form.datasourceId
   payload.valueTable = form.table
   payload.codeColumn = form.codeColumn
   payload.labelColumn = form.labelColumn
   payload.valueTypeColumn = filterColumn
-  payload.typeCode = typeCode
+  payload.typeCode = typeCode || boundTypeCode(dict) || ''
   payload.linkKind = linkKind
   payload.linkCodes = linkCodes
+  const typeTable = boundTypeTable(dict)
+  if (!payload.typeTable && typeTable && typeTable !== form.table) payload.typeTable = typeTable
+  if (!payload.typeCodeColumn && isTypeTableName(dict.valueTable)) payload.typeCodeColumn = dict.codeColumn || ''
+  if (!payload.typeNameColumn && isTypeTableName(dict.valueTable)) payload.typeNameColumn = dict.labelColumn || ''
+  if (!payload.typeName) payload.typeName = boundTypeName(dict)
+  if (form.purpose !== 'relation' && picked) {
+    payload.typeTable = form.table
+    payload.typeCodeColumn = form.filterColumn || form.codeColumn
+    payload.typeNameColumn = form.labelColumn
+    payload.typeName = picked.name
+  }
   form.error = ''
   saving.value = true
   try {
@@ -953,7 +1154,10 @@ async function saveLink() {
     }
     payload.items = data.items || []
     const count = payload.items.length
-    const ok = await persist(payload, '✓ 已关联「' + form.table + '」，读到 ' + count + ' 条')
+    const message = form.purpose === 'relation'
+      ? '✓ 已配置取值，读到 ' + count + ' 条'
+      : '✓ 已关联「' + form.table + '」，读到 ' + count + ' 条'
+    const ok = await persist(payload, message)
     if (ok) linkEditor.value = null
   } catch (e) {
     form.error = e.message || String(e)
@@ -962,22 +1166,59 @@ async function saveLink() {
   }
 }
 
+function pickedGroup(form) {
+  if (!form || form.dataPick.indexOf('group:') !== 0) return null
+  const value = form.dataPick.slice('group:'.length)
+  return (form.groups || []).find((item) => String(item.value) === value) || null
+}
+
+function pickedGroupCount(form) {
+  const group = pickedGroup(form)
+  return group && group.count ? Number(group.count) : 0
+}
+
+function pickedType(form) {
+  const group = pickedGroup(form)
+  if (group) {
+    const code = String(group.value)
+    return { code, name: group.label ? group.label : code }
+  }
+  if (form.dataPick === 'rows' && form.checkedCodes.length === 1) {
+    const code = form.checkedCodes[0]
+    const row = (form.rows || []).find((item) => item.code === code)
+    return { code, name: row && row.label ? row.label : code }
+  }
+  return null
+}
+
 async function unlinkDict() {
   const form = linkEditor.value
   const dict = dicts.value.find((item) => item.id === form?.dictId)
   if (!form || !dict) return
-  const table = dict.valueTable || '这张表'
-  if (!window.confirm('解除和「' + table + '」的关联？已经读进来的条目会留在这里，之后可以继续手工改。')) return
-  const payload = dictPayload(dict, dict.items)
+  const relation = form.purpose === 'relation'
+  const table = relation ? (dict.valueTable || '取值表') : (boundTypeTable(dict) || '这张表')
+  const text = relation
+    ? '解除取值关系？右侧不再从表里读显示值，左侧关联的字典类型还保留。'
+    : '解除和「' + table + '」的关联？'
+  if (!window.confirm(text)) return
+  const payload = dictPayload(dict, relation ? [] : dict.items)
   payload.source = 'local'
-  payload.datasourceId = ''
+  payload.relationSet = false
   payload.valueTable = ''
   payload.codeColumn = ''
   payload.labelColumn = ''
   payload.valueTypeColumn = ''
-  payload.typeCode = ''
   payload.linkKind = ''
   payload.linkCodes = []
+  payload.items = []
+  if (!relation) {
+    payload.datasourceId = ''
+    payload.typeTable = ''
+    payload.typeCodeColumn = ''
+    payload.typeNameColumn = ''
+    payload.typeCode = ''
+    payload.typeName = ''
+  }
   const ok = await persist(payload, '✓ 已解除关联')
   if (ok) linkEditor.value = null
 }

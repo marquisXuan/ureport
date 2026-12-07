@@ -335,6 +335,10 @@ public class ArchiveDictionaryService implements ReportDictionary {
 
         Map<String, Object> config = override != null ? override : storedConfig(dictCode);
         if ("table".equalsIgnoreCase(str(config.get("source")))) {
+            if (isTypeTableName(str(config.get("valueTable"))) && !truth(config.get("relationSet"))) {
+                // 类型表只说明这本字典是哪一个类型，真正的显示值要等右侧关系配置。
+                return new LinkedHashMap<String, String>();
+            }
             try {
                 return fetchTable(config);
             } catch (RuntimeException e) {
@@ -733,6 +737,19 @@ public class ArchiveDictionaryService implements ReportDictionary {
         return Boolean.TRUE.equals(value) || "true".equalsIgnoreCase(str(value));
     }
 
+    /** 字典类型表，例如 sys_dict_type。里面是字典名称，不是报表上要替换的编码。 */
+    private static boolean isTypeTableName(String name) {
+        if (isBlank(name)) {
+            return false;
+        }
+        String text = name.trim().toLowerCase();
+        int dot = text.lastIndexOf('.');
+        if (dot >= 0) {
+            text = text.substring(dot + 1);
+        }
+        return text.endsWith("_type") || text.endsWith("_dict_type") || text.contains("dict_type");
+    }
+
     private static List<String> cleanCodes(Object raw) {
         List<String> codes = new ArrayList<String>();
         if (!(raw instanceof List)) {
@@ -947,7 +964,9 @@ public class ArchiveDictionaryService implements ReportDictionary {
         clean.put("typeCodeColumn", blankToEmpty(str(item.get("typeCodeColumn"))));
         clean.put("typeNameColumn", blankToEmpty(str(item.get("typeNameColumn"))));
         boolean columnLink = "table".equals(source) && "column".equals(linkKind);
-        clean.put("typeCode", columnLink ? blankToEmpty(str(item.get("typeCode"))) : "");
+        clean.put("typeCode", blankToEmpty(str(item.get("typeCode"))));
+        clean.put("typeName", blankToEmpty(str(item.get("typeName"))));
+        clean.put("relationSet", Boolean.valueOf(truth(item.get("relationSet"))));
         clean.put("valueTable", blankToEmpty(str(item.get("valueTable"))));
         clean.put("valueTypeColumn", columnLink ? blankToEmpty(str(item.get("valueTypeColumn"))) : "");
         clean.put("codeColumn", blankToEmpty(str(item.get("codeColumn"))));
@@ -1222,6 +1241,8 @@ public class ArchiveDictionaryService implements ReportDictionary {
             map.put("typeCodeColumn", "");
             map.put("typeNameColumn", "");
             map.put("typeCode", "");
+            map.put("typeName", "");
+            map.put("relationSet", Boolean.FALSE);
             map.put("valueTable", "");
             map.put("valueTypeColumn", "");
             map.put("codeColumn", "");
