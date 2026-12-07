@@ -14,6 +14,11 @@
     <name>Weixuan Report Starter</name>
     <description>单体项目接入用：一个依赖同时带上报表后端与报表设计器前端</description>
 
+    <properties>
+        <!-- 设为 true 可跳过 Maven 打包时的前端自动构建/同步 -->
+        <web.build.skip>false</web.build.skip>
+    </properties>
+
     <dependencies>
         <!-- 后端：自动配置、Service、REST Controller（通过 spring.factories 自动生效） -->
         <dependency>
@@ -26,8 +31,31 @@
     <!--
         前端静态资源位于 src/main/resources/META-INF/resources/weixuan-report/，
         由 Spring Boot 自动映射为 /weixuan-report/。
-        前端更新步骤：在 weixuan-report-web 执行
-          VITE_WEIXUAN_BASE=/weixuan-report/ npm run build
-        然后把 dist/ 内容覆盖到上述目录。
+        打包时自动执行 scripts/build-web.sh：构建 weixuan-report-web 并把 dist
+        同步到源码静态目录与 target/classes，避免忘记更新前端导致 jar 里是旧 UI。
+        跳过：-Dweb.build.skip=true
     -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.6.4</version>
+                <executions>
+                    <execution>
+                        <id>build-report-web</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${project.basedir}/../scripts/build-web.sh</executable>
+                            <workingDirectory>${project.basedir}/..</workingDirectory>
+                            <skip>${web.build.skip}</skip>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>
